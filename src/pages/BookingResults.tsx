@@ -77,7 +77,7 @@ export default function BookingResults() {
       <Breadcrumbs items={[{ label: 'Inicio', to: '/' }, { label: 'Reservar' }]} />
 
       <div className="booking-info-banner">
-        <strong>Reserva sin cobro online</strong> · El pago se realiza en el hotel. Busca tu espacio y reserva tu estancia.
+        <strong>Pago seguro en línea</strong> · El cobro se procesa antes de confirmar la reserva; Lobby la registra después de la aprobación. Busca tu espacio y revisa el total.
       </div>
 
       <div className="results-header">
@@ -271,7 +271,7 @@ function ResultCard({ result, onSelect, expanded, onToggleDetail, dimmed, guests
                     <strong className="result-plan-name">{plan.planName}</strong>
                     <span className="result-plan-total">{formatCurrency(plan.totalCents)}</span>
                     <span className="result-plan-avg">Promedio {formatCurrency(plan.averagePerNightCents)} por noche</span>
-                    <span className="result-plan-deposit">Pago en el hotel</span>
+                    <span className="result-plan-deposit">Pago en línea al reservar</span>
                   </div>
                   <button className="dark-button" onClick={() => onSelect(result, plan)}>
                     Elegir <ArrowRight size={15} />

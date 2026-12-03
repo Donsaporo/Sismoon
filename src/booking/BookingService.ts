@@ -4,6 +4,7 @@ import type {
   GuestInfo,
   InventoryProvider,
   QuoteResult,
+  PaymentStart,
   Reservation,
   ReservationProvider,
   SearchQuery,
@@ -35,11 +36,16 @@ export class BookingService {
     return !isQuoteExpired(quote.expiresAt);
   }
 
-  async createPendingReservation(quote: QuoteResult, guest: GuestInfo, idempotencyKey: string): Promise<Reservation> {
+  async startPayment(quote: QuoteResult, guest: GuestInfo, idempotencyKey: string): Promise<PaymentStart> {
+    if (!this.isQuoteValid(quote)) throw new Error('La cotización ha expirado. Solicita una nueva.');
+    return this.reservations.startPayment(quote, guest, idempotencyKey);
+  }
+
+  async createPendingReservation(quote: QuoteResult, guest: GuestInfo, idempotencyKey: string, paymentId: string): Promise<Reservation> {
     if (!this.isQuoteValid(quote)) {
       throw new Error('La cotización ha expirado. Solicita una nueva.');
     }
-    return this.reservations.createPendingReservation(quote, guest, idempotencyKey);
+    return this.reservations.createPendingReservation(quote, guest, idempotencyKey, paymentId);
   }
 
   getReservation(lookupToken: string) {

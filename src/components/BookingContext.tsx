@@ -33,7 +33,10 @@ type BookingContextValue = {
   syncFromUrl: () => void;
 };
 
-const emptyGuest: GuestInfo = { firstName: '', lastName: '', email: '', phone: '', notes: '' };
+const emptyGuest: GuestInfo = {
+  firstName: '', lastName: '', email: '', phone: '', notes: '',
+  billingAddress: { line1: '', line2: '', city: '', state: '', postalCode: '', countryCode: '591' },
+};
 
 const defaultState: BookingState = {
   checkIn: '',

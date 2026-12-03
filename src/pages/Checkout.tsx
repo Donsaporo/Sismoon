@@ -204,8 +204,8 @@ export default function Checkout() {
                     <label>Ciudad
                       <input type="text" required maxLength={25} autoComplete="address-level2" value={state.guest.billingAddress.city} onChange={(e) => setGuest({ ...state.guest, billingAddress: { ...state.guest.billingAddress, city: e.target.value } })} />
                     </label>
-                    <label>Provincia o estado (código ISO; Panamá: PA-8)
-                      <input type="text" required maxLength={25} placeholder="PA-8 or NY" autoComplete="address-level1" value={state.guest.billingAddress.state} onChange={(e) => setGuest({ ...state.guest, billingAddress: { ...state.guest.billingAddress, state: e.target.value.toUpperCase() } })} />
+                    <label>Provincia o estado (ISO 3166-2; Panamá: PA-8; EE.UU.: NY)
+                      <input type="text" required maxLength={25} placeholder="PA-8 o NY" autoComplete="address-level1" value={state.guest.billingAddress.state} onChange={(e) => setGuest({ ...state.guest, billingAddress: { ...state.guest.billingAddress, state: e.target.value.toUpperCase() } })} />
                     </label>
                   </div>
                   <div className="form-row-2">

@@ -118,8 +118,11 @@ export type GuestInfo = {
   notes: string;
 };
 
+export type PaymentStart = { paymentId: string; redirectData: string; totalAmount: number; currency: string };
+
 export interface ReservationProvider {
-  createPendingReservation(quote: QuoteResult, guest: GuestInfo, idempotencyKey: string): Promise<Reservation>;
+  startPayment(quote: QuoteResult, guest: GuestInfo, idempotencyKey: string): Promise<PaymentStart>;
+  createPendingReservation(quote: QuoteResult, guest: GuestInfo, idempotencyKey: string, paymentId: string): Promise<Reservation>;
   getReservation(lookupToken: string): Promise<Reservation | null>;
 }
 

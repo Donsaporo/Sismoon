@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
-import { ArrowRight, Check, AlertCircle, Loader, CalendarDays, Users, BedDouble, Phone, MessageCircle, Mail, Info } from 'lucide-react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { ArrowRight, Check, AlertCircle, Loader, CalendarDays, Users, BedDouble, Phone, MessageCircle, Mail } from 'lucide-react';
 import { useBooking } from '../components/BookingContext';
 import { Breadcrumbs } from '../components/Shared';
 import { BookingService } from '../booking/BookingService';
@@ -11,11 +11,12 @@ import { useNavigate } from '../router';
 
 const bookingService = new BookingService(bookingConfig);
 
-type CheckoutStep = 'guest' | 'review' | 'result';
+type CheckoutStep = 'guest' | 'review' | 'payment' | 'result';
 
 const stepLabels: { key: CheckoutStep; label: string }[] = [
   { key: 'guest', label: 'Tus datos' },
   { key: 'review', label: 'Revisión' },
+  { key: 'payment', label: 'Pago' },
   { key: 'result', label: 'Confirmación' },
 ];
 
@@ -44,6 +45,9 @@ export default function Checkout() {
   const [loadingQuote, setLoadingQuote] = useState(false);
   const [quoteError, setQuoteError] = useState('');
   const [reservation, setReservation] = useState<Reservation | null>(null);
+  const [paymentFrame, setPaymentFrame] = useState('');
+  const [paymentId, setPaymentId] = useState('');
+  const paymentFrameRef = useRef<HTMLIFrameElement>(null);
   const [processing, setProcessing] = useState(false);
   const [formError, setFormError] = useState('');
 
@@ -72,6 +76,42 @@ export default function Checkout() {
   useEffect(() => {
     fetchQuote();
   }, [fetchQuote]);
+
+  useEffect(() => {
+    if (step !== 'payment') return;
+    const configuredUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+    const callbackOrigin = configuredUrl ? new URL(configuredUrl).origin : '';
+    const onPaymentResult = (event: MessageEvent) => {
+      if (!callbackOrigin || event.origin !== callbackOrigin || event.source !== paymentFrameRef.current?.contentWindow) return;
+      const result = event.data as { type?: string; success?: boolean; pending?: boolean; message?: string; reservationId?: string; paymentId?: string; lobbyBookingIds?: unknown };
+      if (result?.type !== 'sistermoon-payment-result') return;
+      const bookingIds = Array.isArray(result.lobbyBookingIds) ? result.lobbyBookingIds.filter((id): id is number => typeof id === 'number') : [];
+      if (result.success && quote) {
+        setReservation({
+          reservationId: result.reservationId || bookingIds.join(',') || paymentId,
+          quote, guest: state.guest, status: 'created', createdAt: new Date().toISOString(),
+          lobbyBookingIds: bookingIds, lobbyRawStatus: 'created', idempotencyKey: result.reservationId || paymentId,
+        });
+        setStep('result');
+        return;
+      }
+      if (result.pending) {
+        setReservation({
+          reservationId: result.paymentId || paymentId, quote: quote as QuoteResult, guest: state.guest,
+          status: 'unknown', createdAt: new Date().toISOString(), lobbyBookingIds: [], lobbyRawStatus: 'pending',
+          idempotencyKey: result.paymentId || paymentId,
+        });
+        setStep('result');
+        return;
+      }
+      setFormError(result.message || 'El pago no se completó y no se registró la reserva. Puedes intentarlo nuevamente.');
+      setPaymentFrame('');
+      setPaymentId('');
+      setStep('review');
+    };
+    window.addEventListener('message', onPaymentResult);
+    return () => window.removeEventListener('message', onPaymentResult);
+  }, [step, quote, paymentId, state.guest]);
 
   if (!state.selectedAccommodationId) {
     return (
@@ -108,9 +148,10 @@ export default function Checkout() {
     setFormError('');
     try {
       const idempotencyKey = generateIdempotencyKey();
-      const res = await bookingService.createPendingReservation(quote, state.guest, idempotencyKey);
-      setReservation(res);
-      setStep('result');
+      const payment = await bookingService.startPayment(quote, state.guest, idempotencyKey);
+      setPaymentId(payment.paymentId);
+      setPaymentFrame(payment.redirectData);
+      setStep('payment');
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Ocurrió un error al procesar tu reserva. Inténtalo de nuevo o contáctanos.');
     }
@@ -122,7 +163,7 @@ export default function Checkout() {
       <Breadcrumbs items={[{ label: 'Inicio', to: '/' }, { label: 'Reservar', to: '/reservar' }, { label: 'Checkout' }]} />
 
       <div className="booking-info-banner">
-        <strong>Reserva sin cobro online</strong> · El pago se realiza en el hotel. Tu reserva se registra y nos pondremos en contacto contigo.
+        <strong>Pago seguro en línea</strong> · La reserva se registra en Lobby únicamente después de que PowerTranz confirme el cobro.
       </div>
 
       <div className="checkout-layout">
@@ -159,7 +200,7 @@ export default function Checkout() {
           {step === 'review' && (
             <section className="checkout-step">
               <h1>Revisa tu reserva</h1>
-              <p className="checkout-step-desc">Confirma los detalles de tu estancia. No se realiza ningún cobro online.</p>
+              <p className="checkout-step-desc">Revisa el total con los impuestos aplicados y continúa al pago seguro para confirmar tu estancia.</p>
               <div className="payment-box">
                 <div className="review-details">
                   <div className="review-row"><CalendarDays size={16} /> <span>{formatDateShort(state.checkIn)} — {formatDateShort(state.checkOut)}</span></div>
@@ -182,8 +223,10 @@ export default function Checkout() {
                         </div>
                       ))}
                     </div>
-                    <div className="summary-line summary-total"><span>Total de la estancia</span><strong>{formatCurrency(quote.totalCents)}</strong></div>
-                    <p className="review-pay-at-hotel">El total se paga en el hotel. No se realiza ningún cobro online.</p>
+                    <div className="summary-line"><span>Impuesto hotelero (10%)</span><span>{formatCurrency(quote.nights.reduce((sum, n) => sum + roundMoney(n.amountCents * 0.10), 0))}</span></div>
+                    <div className="summary-line"><span>ITBMS (7%)</span><span>{formatCurrency(quote.nights.reduce((sum, n) => sum + roundMoney(n.amountCents * 0.07), 0))}</span></div>
+                    <div className="summary-line summary-total"><span>Total a pagar ahora</span><strong>{formatCurrency(quote.totalCents)}</strong></div>
+                    <p className="review-pay-at-hotel">El cobro se procesa ahora con tarjeta. La reserva se confirma después de la aprobación.</p>
                     {quote.inclusions.length > 0 && (
                       <div className="review-inclusions">
                         {quote.inclusions.map((inc) => (
@@ -194,16 +237,27 @@ export default function Checkout() {
                     {quote.conditions.map((cond) => (
                       <p key={cond} className="summary-condition">{cond}</p>
                     ))}
-                    <div className="review-tax-notice">
-                      <Info size={14} /> Los impuestos aplicables se confirman al llegar al hotel.
-                    </div>
+
                   </div>
                 )}
                 {formError && <p className="field-error" role="alert">{formError}</p>}
                 <button className="dark-button checkout-pay-btn" onClick={handleConfirm} disabled={processing}>
-                  {processing ? <><Loader size={16} className="spin" /> Procesando...</> : <>Confirmar reserva <ArrowRight size={16} /></>}
+                  {processing ? <><Loader size={16} className="spin" /> Preparando pago...</> : <>Pagar y confirmar <ArrowRight size={16} /></>}
                 </button>
               </div>
+            </section>
+          )}
+
+          {step === 'payment' && (
+            <section className="checkout-step checkout-payment">
+              <h1>Pago seguro</h1>
+              <p className="checkout-step-desc">Completa el pago en el formulario protegido de BAC/PowerTranz. No cierres esta ventana; al finalizar volverás aquí.</p>
+              {paymentFrame ? (
+                <iframe ref={paymentFrameRef} title="Pago seguro PowerTranz" srcDoc={paymentFrame} sandbox="allow-forms allow-scripts allow-same-origin allow-top-navigation-by-user-activation" allow="payment *" style={{ width: '100%', minHeight: 720, border: 0, borderRadius: 12, background: '#fff' }} />
+              ) : (
+                <div className="payment-box"><Loader size={18} className="spin" /> Preparando la pasarela de pago...</div>
+              )}
+              <p className="review-tax-notice">Si el banco aprueba el cobro, Lobby registrará la reserva automáticamente. Si la pantalla queda pendiente, no vuelvas a pagar; contáctanos.</p>
             </section>
           )}
 
@@ -228,8 +282,10 @@ export default function Checkout() {
               <>
                 <div className="summary-line"><span>Alojamiento</span><span>{formatCurrency(quote.accommodationSubtotalCents)}</span></div>
                 {quote.extrasTotalCents > 0 && <div className="summary-line"><span>Adicionales</span><span>{formatCurrency(quote.extrasTotalCents)}</span></div>}
-                <div className="summary-line summary-total"><span>Total de la estancia</span><strong>{formatCurrency(quote.totalCents)}</strong></div>
-                <div className="summary-line"><span>Pago</span><span>En el hotel</span></div>
+                <div className="summary-line"><span>Impuesto hotelero (10%)</span><span>{formatCurrency(quote.nights.reduce((sum, n) => sum + roundMoney(n.amountCents * 0.10), 0))}</span></div>
+                <div className="summary-line"><span>ITBMS (7%)</span><span>{formatCurrency(quote.nights.reduce((sum, n) => sum + roundMoney(n.amountCents * 0.07), 0))}</span></div>
+                <div className="summary-line summary-total"><span>Total a pagar ahora</span><strong>{formatCurrency(quote.totalCents)}</strong></div>
+                <div className="summary-line"><span>Pago</span><span>Tarjeta en línea</span></div>
                 {quote.inclusions.map((inc) => (
                   <div key={inc} className="summary-inclusion"><Check size={13} /> {inc}</div>
                 ))}
@@ -265,20 +321,20 @@ function ResultView({ reservation, onNewSearch }: { reservation: Reservation; on
               Tu estancia se asignó en varias reservas ({reservation.lobbyBookingIds.length}). Esto puede significar que tu estancia se distribuye entre habitaciones. Te confirmaremos los detalles al contactarte.
             </p>
           )}
-          <p>El pago se realiza en el hotel. Nos pondremos en contacto contigo para coordinar los detalles de tu llegada.</p>
+          <p>El pago fue procesado. Nos pondremos en contacto contigo para coordinar los detalles de tu llegada.</p>
         </div>
       )}
       {isUnknown && (
         <div className="result-status result-sync-pending">
           <div className="result-status-icon"><Loader size={40} /></div>
-          <h1>Estamos verificando tu reserva</h1>
+          <h1>Estamos verificando el pago y la reserva</h1>
           <p className="result-localizer">Referencia: <strong>{reservation.reservationId}</strong></p>
-          <p>Tu reserva fue recibida y la estamos verificando con el sistema. No necesitas enviarla de nuevo. Te contactaremos pronto para confirmar.</p>
+          <p>El resultado todavía no se ha confirmado. No vuelvas a pagar ni a enviar la reserva; contáctanos para verificar el estado.</p>
         </div>
       )}
 
       <div className="result-contact-box">
-        <h2>Contáctanos para coordinar tu pago y llegada</h2>
+        <h2>¿Necesitas ayuda con tu llegada?</h2>
         <div className="result-contact-items">
           <a href={hotelInfo.whatsappLink} target="_blank" rel="noopener noreferrer" className="result-contact-item">
             <MessageCircle size={20} />
@@ -301,6 +357,10 @@ function ResultView({ reservation, onNewSearch }: { reservation: Reservation; on
       </div>
     </>
   );
+}
+
+function roundMoney(value: number): number {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
 function getAccommodationName(id: string | null): string {

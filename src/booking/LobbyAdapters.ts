@@ -13,6 +13,7 @@ import type {
   Currency,
   NightRate,
   ServiceError,
+  PaymentStart,
 } from './types';
 import { photosById } from '../data/catalog';
 import { nightsBetween, eachNightDate, quoteExpiryMinutes } from './utils';
@@ -259,12 +260,29 @@ export class LobbyInventoryAdapter implements InventoryProvider {
 }
 
 export class LobbyReservationAdapter implements ReservationProvider {
-  async createPendingReservation(quote: QuoteResult, guest: GuestInfo, idempotencyKey: string): Promise<Reservation> {
+  async startPayment(quote: QuoteResult, guest: GuestInfo, idempotencyKey: string): Promise<PaymentStart> {
+    const { ok, data } = await callProxy({
+      operation: 'start-payment',
+      quoteToken: quote.quoteToken,
+      guest,
+      idempotencyKey,
+    });
+    if (!ok) {
+      const err = data as ServiceError;
+      throw new Error(err.error ?? 'No pudimos iniciar el pago. Inténtalo de nuevo o contáctanos.');
+    }
+    const payment = data as PaymentStart;
+    if (!payment.paymentId || !payment.redirectData) throw new Error('La pasarela no devolvió el formulario de pago.');
+    return payment;
+  }
+
+  async createPendingReservation(quote: QuoteResult, guest: GuestInfo, idempotencyKey: string, paymentId: string): Promise<Reservation> {
     const { ok, data } = await callProxy({
       operation: 'create',
       quoteToken: quote.quoteToken,
       guest,
       idempotencyKey,
+      paymentId,
     });
 
     if (!ok) {

@@ -282,7 +282,7 @@ export default function Checkout() {
               <h1>Pago seguro</h1>
               <p className="checkout-step-desc">Completa el pago en el formulario protegido de BAC/PowerTranz. No cierres esta ventana; al finalizar volverás aquí.</p>
               {paymentFrame ? (
-                <iframe ref={paymentFrameRef} title="Pago seguro PowerTranz" srcDoc={paymentFrame} sandbox="allow-forms allow-scripts allow-same-origin allow-top-navigation-by-user-activation" allow="payment *" style={{ width: '100%', minHeight: 720, border: 0, borderRadius: 12, background: '#fff' }} />
+                <iframe ref={paymentFrameRef} title="Pago seguro PowerTranz" srcDoc={paymentFrame}  allow="payment *" style={{ width: '100%', minHeight: 720, border: 0, borderRadius: 12, background: '#fff' }} />
               ) : (
                 <div className="payment-box"><Loader size={18} className="spin" /> Preparando la pasarela de pago...</div>
               )}

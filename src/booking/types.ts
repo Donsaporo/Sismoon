@@ -110,12 +110,22 @@ export type Reservation = {
   idempotencyKey: string;
 };
 
+export type BillingAddress = {
+  line1: string;
+  line2: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  countryCode: string;
+};
+
 export type GuestInfo = {
   firstName: string;
   lastName: string;
   email: string;
   phone: string;
   notes: string;
+  billingAddress: BillingAddress;
 };
 
 export type PaymentStart = { paymentId: string; redirectData: string; totalAmount: number; currency: string };

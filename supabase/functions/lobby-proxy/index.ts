@@ -9,7 +9,7 @@ const corsHeaders = {
 
 const LOBBY_API_BASE = (Deno.env.get("LOBBY_API_BASE") ?? "https://api.lobbypms.com").replace(/\/$/, "");
 
-type Operation = "search" | "quote" | "create" | "get" | "catalog";
+type Operation = "search" | "quote" | "create" | "get" | "catalog" | "start-payment";
 
 interface ProxyRequest {
   operation: Operation;
@@ -25,9 +25,18 @@ interface ProxyRequest {
     email: string;
     phone: string;
     notes: string;
+    billingAddress?: {
+      line1: string;
+      line2?: string;
+      city: string;
+      state: string;
+      postalCode: string;
+      countryCode: string;
+    };
   };
   idempotencyKey?: string;
   quoteToken?: string;
+  paymentId?: string;
 }
 
 // ── Category mapping: internal slug -> Lobby category_id (property 12934) ──
@@ -152,6 +161,10 @@ function generateToken(prefix: string): string {
   const ts = Date.now().toString(36);
   const rand = Math.random().toString(36).slice(2, 10);
   return `${prefix}-${ts}-${rand}`;
+}
+
+function roundMoney(value: number): number {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
 async function hashPayload(s: string): Promise<string> {
@@ -362,6 +375,10 @@ async function handleSearch(checkIn: string, checkOut: string, adults: number, c
       if (!allNightsPriced) continue;
 
       const subtotal = nightRates.reduce((sum, r) => sum + r.amount, 0);
+      const hotelTax = roundMoney(nightRates.reduce((sum, r) => sum + roundMoney(r.amount * 0.10), 0));
+      const itbmsTax = 0;
+      const taxesTotal = hotelTax;
+      const total = roundMoney(subtotal + taxesTotal);
       const ratePlanMeta = ratePlans.find((rp) => rp.id === plan.id);
 
       planResults.push({
@@ -369,8 +386,10 @@ async function handleSearch(checkIn: string, checkOut: string, adults: number, c
         planName: plan.name === "STANDARD_RATE" ? "Tarifa estándar" : plan.name,
         nights: nightRates,
         accommodationSubtotal: subtotal,
-        totalCents: subtotal, // Lobby prices appear to be in whole currency units, not cents
-        averagePerNight: expectedNights > 0 ? Math.round(subtotal / expectedNights) : 0,
+        taxesTotalCents: taxesTotal,
+        taxBreakdown: { hotelTax, itbmsTax },
+        totalCents: total, // USD units despite the legacy *Cents field names.
+        averagePerNight: expectedNights > 0 ? roundMoney(total / expectedNights) : 0,
         minNightsRequired: maxMinStay > 0 ? maxMinStay : null,
         nonRefundable: ratePlanMeta?.non_refundable ?? false,
       });
@@ -446,6 +465,10 @@ async function handleQuote(
   }
 
   const subtotal = nightRates.reduce((sum, r) => sum + r.amount, 0);
+  const hotelTax = roundMoney(nightRates.reduce((sum, r) => sum + roundMoney(r.amount * 0.10), 0));
+  const itbmsTax = 0;
+  const taxesTotal = hotelTax;
+  const total = roundMoney(subtotal + taxesTotal);
   const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
 
   const quoteToken = generateToken("q");
@@ -462,8 +485,9 @@ async function handleQuote(
       childrenAges,
       nights: nightRates,
       accommodationSubtotalCents: subtotal,
-      totalCents: subtotal,
-      taxesTotalCents: 0,
+      taxBreakdown: { hotelTax, itbmsTax },
+      totalCents: total,
+      taxesTotalCents: taxesTotal,
       currency: "USD",
       expiresAt,
     },
@@ -482,9 +506,10 @@ async function handleQuote(
     nights: nightRates,
     accommodationSubtotalCents: subtotal,
     extrasTotalCents: 0,
-    taxesTotalCents: 0,
-    totalCents: subtotal,
-    averagePerNightCents: nights.length > 0 ? Math.round(subtotal / nights.length) : 0,
+    taxesTotalCents: taxesTotal,
+    taxBreakdown: { hotelTax, itbmsTax },
+    totalCents: total,
+    averagePerNightCents: nights.length > 0 ? roundMoney(total / nights.length) : 0,
     inclusions: [],
     conditions: [],
     currency: "USD",
@@ -506,6 +531,7 @@ async function handleCreate(
   quoteToken: string,
   guest: NonNullable<ProxyRequest["guest"]>,
   idempotencyKey: string,
+  paymentAmount: number,
 ): Promise<JSON> {
   const sb = getSupabase();
 
@@ -530,6 +556,11 @@ async function handleCreate(
     nights: { date: string; amount: number }[];
     totalCents: number;
   };
+
+  const paidAmount = roundMoney(Number(paymentAmount));
+  if (!Number.isFinite(paidAmount) || paidAmount <= 0 || paidAmount !== roundMoney(ctx.totalCents)) {
+    throw new Error("El pago aprobado no coincide con el total cotizado; no se enviará la reserva a Lobby.");
+  }
 
   // 2. Atomic idempotency claim
   const payloadStr = JSON.stringify({
@@ -632,6 +663,7 @@ async function handleCreate(
     total_children: ctx.childrenAges.length,
     holder_name: holderName,
     rates_per_day: ratesPerDay,
+    payment: paidAmount,
     note: `Reserva web Sister Moon · Ref: ${idempotencyKey}${guest.notes ? ` · ${guest.notes}` : ""}`,
   };
 
@@ -766,6 +798,150 @@ async function handleCreate(
   }
 }
 
+
+function isValidStateCode(value: string, countryCode: string): boolean {
+  const state = value.trim().toUpperCase();
+  if (countryCode.trim() === "840") return /^[A-Z]{2}$/.test(state);
+  return /^[A-Z]{2}-[A-Z0-9]{1,3}$/.test(state);
+}
+
+async function handleStartPayment(
+  quoteToken: string,
+  guest: NonNullable<ProxyRequest["guest"]>,
+  idempotencyKey: string,
+): Promise<JSON> {
+  const sb = getSupabase();
+  const { data: quoteRow, error: quoteErr } = await sb.from("booking_quotes")
+    .select("id, quote_context, expires_at, consumed_at")
+    .eq("quote_token", quoteToken).maybeSingle();
+  if (quoteErr || !quoteRow) throw new Error("La cotización no es válida o ha expirado.");
+  if (new Date(quoteRow.expires_at).getTime() < Date.now()) throw new Error("La cotización ha expirado. Solicita una nueva.");
+  if (quoteRow.consumed_at) throw new Error("Esta cotización ya fue utilizada.");
+
+  const ctx = quoteRow.quote_context as { totalCents: number };
+  if (!Number.isFinite(ctx.totalCents) || ctx.totalCents <= 0) throw new Error("El total de la cotización no es válido.");
+
+  const { data: existing } = await sb.from("payment_attempts")
+    .select("payment_id,status").eq("idempotency_key", idempotencyKey).maybeSingle();
+  if (existing) throw new Error("Este intento de pago ya se utilizó. Solicita una nueva cotización.");
+
+  const powerTranzId = Deno.env.get("POWERTRANZ_ID");
+  const powerTranzPassword = Deno.env.get("POWERTRANZ_PASSWORD");
+  const pageSetRaw = Deno.env.get("POWERTRANZ_HPP_PAGESET");
+  const pageName = Deno.env.get("POWERTRANZ_HPP_PAGENAME");
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  if (!powerTranzId || !powerTranzPassword || !pageSetRaw || !pageName || !supabaseUrl) {
+    throw new Error("La configuración de pago no está completa.");
+  }
+
+  const paymentId = "SM-" + crypto.randomUUID();
+  const transactionIdentifier = crypto.randomUUID();
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+  const { error: insertError } = await sb.from("payment_attempts").insert({
+    payment_id: paymentId, quote_id: quoteRow.id, quote_token: quoteToken,
+    idempotency_key: idempotencyKey, total_amount: roundMoney(ctx.totalCents),
+    currency_code: "840", guest_info: {
+      firstName: guest.firstName,
+      lastName: guest.lastName,
+      email: guest.email,
+      phone: guest.phone,
+      notes: guest.notes ?? "",
+    }, status: "initializing",
+    transaction_identifier: transactionIdentifier, expires_at: expiresAt,
+  });
+  if (insertError) throw new Error("Ya existe un intento de pago para esta cotización. Espera la confirmación antes de volver a intentarlo.");
+
+  const pageSet = pageSetRaw.startsWith("PTZ/") ? pageSetRaw : "PTZ/" + pageSetRaw;
+  const merchantResponseUrl = supabaseUrl.replace(/\/+$/, "") + "/functions/v1/powertranz-callback";
+  const normalizeGatewayName = (value: string, maxLength: number) =>
+    value.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^\x20-\x7E]/g, " ").replace(/\s+/g, " ").trim().slice(0, maxLength);
+  const firstName = normalizeGatewayName(guest.firstName, 30);
+  const lastName = normalizeGatewayName(guest.lastName, 30);
+  const cardholderName = normalizeGatewayName(`${guest.firstName} ${guest.lastName}`, 45);
+  const billing = guest.billingAddress;
+  const line1 = billing ? normalizeGatewayName(billing.line1, 30) : "";
+  const line2 = billing ? normalizeGatewayName(billing.line2 ?? "", 30) : "";
+  const city = billing ? normalizeGatewayName(billing.city, 25) : "";
+  const stateCode = billing?.state.trim().toUpperCase() ?? "";
+  const postalCode = billing?.postalCode.toUpperCase().replace(/[^A-Z0-9]/g, "") ?? "";
+  const countryCode = billing?.countryCode.trim() ?? "";
+  const phoneNumber = guest.phone.replace(/\D/g, "");
+  if (!firstName || !lastName || !cardholderName) {
+    throw new Error("El nombre del titular contiene caracteres que PowerTranz no admite.");
+  }
+  if (!billing || !line1 || line1.length > 30 || line2.length > 30 || !city || city.length > 25 ||
+      !isValidStateCode(stateCode, countryCode) || !/^[A-Z0-9]{1,10}$/.test(postalCode) ||
+      !/^\d{3}$/.test(countryCode) || phoneNumber.length < 8 || phoneNumber.length > 15) {
+    throw new Error("Completa una dirección válida y el teléfono con código internacional para la autenticación 3DS.");
+  }
+
+  const payload = {
+    TransactionIdentifier: transactionIdentifier,
+    TotalAmount: roundMoney(ctx.totalCents),
+    CurrencyCode: "840",
+    ThreeDSecure: true,
+    Source: { CardholderName: cardholderName },
+    OrderIdentifier: paymentId,
+    BillingAddress: {
+      FirstName: firstName,
+      LastName: lastName,
+      Line1: line1,
+      Line2: line2,
+      City: city,
+      State: stateCode,
+      PostalCode: postalCode,
+      CountryCode: countryCode,
+      EmailAddress: guest.email.trim().slice(0, 50),
+      PhoneNumber: phoneNumber,
+    },
+    AddressMatch: false,
+    ExtendedData: {
+      ThreeDSecure: { ChallengeWindowSize: 4, ChallengeIndicator: "01" },
+      HostedPage: { PageSet: pageSet, PageName: pageName },
+      MerchantResponseUrl: merchantResponseUrl,
+    },
+  };
+
+  try {
+    const response = await fetch("https://staging.ptranz.com/api/spi/sale", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "PowerTranz-PowerTranzId": powerTranzId,
+        "PowerTranz-PowerTranzPassword": powerTranzPassword,
+      },
+      body: JSON.stringify(payload),
+    });
+    const result = await response.json().catch(() => ({})) as {
+      IsoResponseCode?: string; RedirectData?: string; SpiToken?: string;
+      TransactionIdentifier?: string; TotalAmount?: number; CurrencyCode?: string;
+    };
+    if (!response.ok || result.IsoResponseCode !== "SP4" || !result.RedirectData || !result.SpiToken) {
+      await sb.from("payment_attempts").update({
+        status: "failed",
+        error_message: "PowerTranz preproceso rechazado (" + (result.IsoResponseCode ?? response.status) + ")",
+        updated_at: new Date().toISOString(),
+      }).eq("payment_id", paymentId);
+      throw new Error("No se pudo abrir el formulario de pago. Revisa los datos e inténtalo nuevamente.");
+    }
+    await sb.from("payment_attempts").update({
+      status: "awaiting_auth", spi_token: result.SpiToken,
+      transaction_identifier: result.TransactionIdentifier ?? transactionIdentifier,
+      powertranz_response: { isoResponseCode: result.IsoResponseCode, totalAmount: result.TotalAmount, currencyCode: result.CurrencyCode },
+      updated_at: new Date().toISOString(),
+    }).eq("payment_id", paymentId);
+    return { paymentId, redirectData: result.RedirectData, totalAmount: roundMoney(ctx.totalCents), currency: "USD" } as unknown as JSON;
+  } catch (err) {
+    if (err instanceof Error && err.message.startsWith("No se pudo abrir")) throw err;
+    await sb.from("payment_attempts").update({
+      status: "failed", error_message: "No se pudo iniciar la comunicación con PowerTranz.",
+      updated_at: new Date().toISOString(),
+    }).eq("payment_id", paymentId);
+    throw new Error("No se pudo conectar con la pasarela. Inténtalo nuevamente.");
+  }
+}
+
 // ── Operation: get (lookup by token/attempt) ──
 async function handleGet(quoteToken: string): Promise<JSON> {
   const sb = getSupabase();
@@ -837,7 +1013,7 @@ Deno.serve(async (req: Request) => {
     const body: ProxyRequest = await req.json();
 
     // Validate operation
-    if (!body.operation || !["search", "quote", "create", "get", "catalog"].includes(body.operation)) {
+    if (!body.operation || !["search", "quote", "create", "get", "catalog", "start-payment"].includes(body.operation)) {
       return new Response(
         JSON.stringify({ error: "Operación no válida." }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
@@ -857,10 +1033,32 @@ Deno.serve(async (req: Request) => {
       return new Response(JSON.stringify(result), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
+    if (body.operation === "start-payment") {
+      if (!body.quoteToken || !body.idempotencyKey) {
+        return new Response(JSON.stringify({ error: "Faltan datos para iniciar el pago." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      if (!body.guest?.firstName?.trim() || !body.guest?.lastName?.trim() || !body.guest?.email?.trim() || !body.guest?.phone?.trim()) {
+        return new Response(JSON.stringify({ error: "Completa los datos del titular antes de pagar." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      const billing = body.guest.billingAddress;
+      if (!billing?.line1?.trim() || !billing.city?.trim() || !isValidStateCode(billing.state?.trim().toUpperCase() ?? "", billing.countryCode) ||
+          !billing.postalCode?.trim() || !/^\d{3}$/.test(billing.countryCode?.trim() ?? "") ||
+          body.guest.phone.replace(/\D/g, "").length < 8 || body.guest.phone.replace(/\D/g, "").length > 15) {
+        return new Response(JSON.stringify({ error: "Completa una dirección de facturación válida y el teléfono con código internacional." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      const result = await handleStartPayment(body.quoteToken, body.guest, body.idempotencyKey);
+      return new Response(JSON.stringify(result), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
     // create uses dates/occupancy from the stored quote, not from the request
     if (body.operation === "create") {
-      if (!body.quoteToken) {
-        return new Response(JSON.stringify({ error: "Falta el token de cotización." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      if (!body.quoteToken || !body.paymentId || !body.idempotencyKey) {
+        return new Response(JSON.stringify({ error: "El pago debe aprobarse antes de crear la reserva." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      const sb = getSupabase();
+      const { data: payment } = await sb.from("payment_attempts").select("payment_id,quote_token,idempotency_key,status,total_amount").eq("payment_id", body.paymentId).maybeSingle();
+      if (!payment || payment.status !== "payment_approved" || payment.quote_token !== body.quoteToken || payment.idempotency_key !== body.idempotencyKey) {
+        return new Response(JSON.stringify({ error: "No se encontró un pago aprobado para esta reserva." }), { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
       if (!body.guest?.firstName?.trim() || !body.guest?.lastName?.trim()) {
         return new Response(JSON.stringify({ error: "Falta el nombre del titular." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -874,7 +1072,11 @@ Deno.serve(async (req: Request) => {
       if (!body.idempotencyKey) {
         return new Response(JSON.stringify({ error: "Falta la clave de idempotencia." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
-      const result = await handleCreate(body.quoteToken, body.guest, body.idempotencyKey);
+      const result = await handleCreate(body.quoteToken, body.guest, body.idempotencyKey, Number(payment.total_amount));
+      const created = result as { status?: string; lobbyBookingIds?: number[] };
+      if (created.status === "created") {
+        await sb.from("payment_attempts").update({ status: "reserved", lobby_booking_ids: created.lobbyBookingIds ?? [], updated_at: new Date().toISOString() }).eq("payment_id", body.paymentId);
+      }
       return new Response(JSON.stringify(result), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 

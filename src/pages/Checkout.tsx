@@ -253,7 +253,6 @@ export default function Checkout() {
                       ))}
                     </div>
                     <div className="summary-line"><span>Impuesto hotelero (10%)</span><span>{formatCurrency(quote.nights.reduce((sum, n) => sum + roundMoney(n.amountCents * 0.10), 0))}</span></div>
-                    <div className="summary-line"><span>ITBMS (7%)</span><span>{formatCurrency(quote.nights.reduce((sum, n) => sum + roundMoney(n.amountCents * 0.07), 0))}</span></div>
                     <div className="summary-line summary-total"><span>Total a pagar ahora</span><strong>{formatCurrency(quote.totalCents)}</strong></div>
                     <p className="review-pay-at-hotel">El cobro se procesa ahora con tarjeta. La reserva se confirma después de la aprobación.</p>
                     {quote.inclusions.length > 0 && (
@@ -312,7 +311,6 @@ export default function Checkout() {
                 <div className="summary-line"><span>Alojamiento</span><span>{formatCurrency(quote.accommodationSubtotalCents)}</span></div>
                 {quote.extrasTotalCents > 0 && <div className="summary-line"><span>Adicionales</span><span>{formatCurrency(quote.extrasTotalCents)}</span></div>}
                 <div className="summary-line"><span>Impuesto hotelero (10%)</span><span>{formatCurrency(quote.nights.reduce((sum, n) => sum + roundMoney(n.amountCents * 0.10), 0))}</span></div>
-                <div className="summary-line"><span>ITBMS (7%)</span><span>{formatCurrency(quote.nights.reduce((sum, n) => sum + roundMoney(n.amountCents * 0.07), 0))}</span></div>
                 <div className="summary-line summary-total"><span>Total a pagar ahora</span><strong>{formatCurrency(quote.totalCents)}</strong></div>
                 <div className="summary-line"><span>Pago</span><span>Tarjeta en línea</span></div>
                 {quote.inclusions.map((inc) => (

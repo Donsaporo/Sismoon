@@ -133,7 +133,9 @@ export default function Checkout() {
     const g = state.guest;
     if (!g.firstName.trim() || !g.lastName.trim()) { setFormError('Indica nombre y apellido del titular.'); return; }
     if (!g.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(g.email)) { setFormError('Indica un correo válido.'); return; }
-    if (!g.phone.trim()) { setFormError('Indica un teléfono de contacto.'); return; }
+    if (g.phone.replace(/\D/g, '').length < 8 || g.phone.replace(/\D/g, '').length > 15) { setFormError('Indica el teléfono con su código internacional, por ejemplo +507 6611-5399.'); return; }
+    const address = g.billingAddress;
+    if (!address.line1.trim() || !address.city.trim() || !/^[A-Z]{2}-[A-Z0-9]{1,3}$/.test(address.state.trim().toUpperCase()) || !address.postalCode.trim() || !/^\d{3}$/.test(address.countryCode)) { setFormError('Completa la dirección de facturación y sus códigos postales y de país.'); return; }
     setFormError('');
     setStep('review');
   };
@@ -187,7 +189,34 @@ export default function Checkout() {
                 </label>
                 <label>Teléfono
                   <input type="tel" required value={state.guest.phone} onChange={(e) => setGuest({ ...state.guest, phone: e.target.value })} />
+                  <small>Incluye el código internacional, por ejemplo +507 6611-5399.</small>
                 </label>
+                <section className="billing-address-fields" aria-labelledby="billing-address-heading">
+                  <h2 id="billing-address-heading">Dirección de facturación</h2>
+                  <p className="checkout-step-desc">Usa la dirección asociada a la tarjeta. Se envía a PowerTranz para la verificación 3DS y no se guarda como dato de la reserva.</p>
+                  <label>Dirección
+                    <input type="text" required maxLength={30} autoComplete="address-line1" value={state.guest.billingAddress.line1} onChange={(e) => setGuest({ ...state.guest, billingAddress: { ...state.guest.billingAddress, line1: e.target.value } })} />
+                  </label>
+                  <label>Dirección, línea 2 (opcional)
+                    <input type="text" maxLength={30} autoComplete="address-line2" value={state.guest.billingAddress.line2} onChange={(e) => setGuest({ ...state.guest, billingAddress: { ...state.guest.billingAddress, line2: e.target.value } })} />
+                  </label>
+                  <div className="form-row-2">
+                    <label>Ciudad
+                      <input type="text" required maxLength={25} autoComplete="address-level2" value={state.guest.billingAddress.city} onChange={(e) => setGuest({ ...state.guest, billingAddress: { ...state.guest.billingAddress, city: e.target.value } })} />
+                    </label>
+                    <label>Provincia o estado (código ISO; Panamá: PA-8)
+                      <input type="text" required maxLength={6} placeholder="PA-8" autoComplete="address-level1" value={state.guest.billingAddress.state} onChange={(e) => setGuest({ ...state.guest, billingAddress: { ...state.guest.billingAddress, state: e.target.value.toUpperCase() } })} />
+                    </label>
+                  </div>
+                  <div className="form-row-2">
+                    <label>Código postal
+                      <input type="text" required minLength={1} maxLength={10} autoComplete="postal-code" value={state.guest.billingAddress.postalCode} onChange={(e) => setGuest({ ...state.guest, billingAddress: { ...state.guest.billingAddress, postalCode: e.target.value } })} />
+                    </label>
+                    <label>País (código ISO numérico; Panamá: 591)
+                      <input type="text" required inputMode="numeric" pattern="[0-9]{3}" maxLength={3} placeholder="591" autoComplete="country" value={state.guest.billingAddress.countryCode} onChange={(e) => setGuest({ ...state.guest, billingAddress: { ...state.guest.billingAddress, countryCode: e.target.value.replace(/\D/g, '') } })} />
+                    </label>
+                  </div>
+                </section>
                 <label>Notas (opcional)
                   <textarea rows={3} placeholder="Mascotas, horario de llegada, lo que quieras agregar" value={state.guest.notes} onChange={(e) => setGuest({ ...state.guest, notes: e.target.value })} />
                 </label>

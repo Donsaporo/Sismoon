@@ -135,7 +135,7 @@ export default function Checkout() {
     if (!g.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(g.email)) { setFormError('Indica un correo válido.'); return; }
     if (g.phone.replace(/\D/g, '').length < 8 || g.phone.replace(/\D/g, '').length > 15) { setFormError('Indica el teléfono con su código internacional, por ejemplo +507 6611-5399.'); return; }
     const address = g.billingAddress;
-    if (!address.line1.trim() || !address.city.trim() || !/^[A-Z]{2}-[A-Z0-9]{1,3}$/.test(address.state.trim().toUpperCase()) || !address.postalCode.trim() || !/^\d{3}$/.test(address.countryCode)) { setFormError('Completa la dirección de facturación y sus códigos postales y de país.'); return; }
+    if (!address.line1.trim() || !address.city.trim() || !(address.countryCode.trim() === '840' ? /^[A-Z]{2}$/.test(address.state.trim().toUpperCase()) : /^[A-Z]{2}-[A-Z0-9]{1,3}$/.test(address.state.trim().toUpperCase())) || !address.postalCode.trim() || !/^\d{3}$/.test(address.countryCode)) { setFormError('Completa la dirección de facturación y sus códigos postales y de país.'); return; }
     setFormError('');
     setStep('review');
   };
@@ -205,7 +205,7 @@ export default function Checkout() {
                       <input type="text" required maxLength={25} autoComplete="address-level2" value={state.guest.billingAddress.city} onChange={(e) => setGuest({ ...state.guest, billingAddress: { ...state.guest.billingAddress, city: e.target.value } })} />
                     </label>
                     <label>Provincia o estado (código ISO; Panamá: PA-8)
-                      <input type="text" required maxLength={6} placeholder="PA-8" autoComplete="address-level1" value={state.guest.billingAddress.state} onChange={(e) => setGuest({ ...state.guest, billingAddress: { ...state.guest.billingAddress, state: e.target.value.toUpperCase() } })} />
+                      <input type="text" required maxLength={25} placeholder="PA-8 or NY" autoComplete="address-level1" value={state.guest.billingAddress.state} onChange={(e) => setGuest({ ...state.guest, billingAddress: { ...state.guest.billingAddress, state: e.target.value.toUpperCase() } })} />
                     </label>
                   </div>
                   <div className="form-row-2">

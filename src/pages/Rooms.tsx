@@ -29,15 +29,16 @@ export default function Rooms() {
           <h2>Conoce nuestras habitaciones</h2>
           <p className="lead-copy">Dos planes del hotel: con y sin desayuno americano. Elige el tuyo y consulta la disponibilidad para tus fechas.</p>
         </div>
+        <p className="small-copy tax-legal-note">El servicio de hospedaje en Panamá está gravado con ITBMS del 10%, conforme al artículo 1057-V del Código Fiscal.</p>
         <div className="plans-grid">
           <article className="plan-card">
             <h3>Habitación sin desayuno</h3>
-            <p className="plan-desc">El plan base del hotel. ITBMS incluido.</p>
+            <p className="plan-desc">El plan base del hotel. El impuesto hotelero (ITBMS de hospedaje del 10%) se desglosa en tu cotización.</p>
             <button className="dark-button" onClick={() => navigate('/reservar?tipo=room')}>Ver disponibilidad <ArrowRight size={15} /></button>
           </article>
           <article className="plan-card">
             <h3>Habitación con desayuno</h3>
-            <p className="plan-desc">Incluye desayuno americano e ITBMS.</p>
+            <p className="plan-desc">Incluye desayuno americano. El impuesto hotelero (ITBMS de hospedaje del 10%) se desglosa en tu cotización.</p>
             <button className="dark-button" onClick={() => navigate('/reservar?tipo=room')}>Ver disponibilidad <ArrowRight size={15} /></button>
           </article>
         </div>

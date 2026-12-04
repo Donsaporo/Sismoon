@@ -16,13 +16,11 @@ export default function Villas() {
           <article key={villa.slug} className="catalog-card">
             <button className="catalog-image" style={{ backgroundImage: `url(${villa.cover})` }} role="img" aria-label={villa.photoAlt ?? `Fotografía de ${villa.name}`} onClick={() => navigate(`/villas/${villa.slug}`)}>
               <span className="catalog-category">Villa</span>
-              {villa.slug === 'villa-4' && <span className="villa-ref-badge">Ambiente del hotel · imagen de referencia</span>}
             </button>
             <div className="catalog-body">
               <h3>{villa.name}</h3>
               <p className="catalog-meta"><Users size={14} /> Ideal {villa.ideal} · hasta {villa.maxConditioned} con colchón propio</p>
               <p className="catalog-intro">{villa.intro}</p>
-              {villa.photoNote && <p className="catalog-note">{villa.photoNote}</p>}
               <div className="catalog-actions">
                 <button className="dark-button" onClick={() => navigate(`/villas/${villa.slug}`)}>Ver villa <ArrowRight size={15} /></button>
                 <button className="ghost-button" onClick={() => navigate(`/villas/${villa.slug}#booking-module`)}>Ver disponibilidad</button>

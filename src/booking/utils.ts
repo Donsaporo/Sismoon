@@ -24,6 +24,17 @@ export function formatDateLong(dateStr: string): string {
   return date.toLocaleDateString('es-PA', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
 
+export function formatDateInput(dateStr: string): string {
+  const date = parsePanamaDate(dateStr);
+  if (!date) return '';
+  const [year, month, day] = dateStr.split('-');
+  return `${day}/${month}/${year}`;
+}
+
+export function roundMoney(amountCents: number): number {
+  return Math.round(amountCents);
+}
+
 export function nightsBetween(checkIn: string, checkOut: string): number {
   const start = parsePanamaDate(checkIn);
   const end = parsePanamaDate(checkOut);

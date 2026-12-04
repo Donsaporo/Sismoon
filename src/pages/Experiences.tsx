@@ -36,7 +36,7 @@ export default function Experiences() {
           </div>
         </section>
         <section className="experience-block">
-          <img src="/images/gallery/sistermoon-ambiente-mesa-aprobado.webp" alt="Vista aérea de Sister Moon junto al mar" loading="lazy" />
+          <img src="/images/gallery/sistermoon-ambiente-mesa-aprobado.webp" alt="Mesas y ambiente del restaurante de Sister Moon" loading="lazy" />
           <div>
             <h2>El ambiente de la mesa.</h2>
             <p>Disfruta la comida, la compañía y la vista al mar en Sister Moon.</p>

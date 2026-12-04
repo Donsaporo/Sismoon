@@ -152,12 +152,9 @@ const rawPhotos: [string, string, number, number, string, PhotoGroup][] = [
   ['sm-088', 'new:restaurante-plato-09564', 2400, 1600, 'Plato del restaurante de Sister Moon', 'Restaurante'],
   ['sm-089', 'new:restaurante-plato-09562', 2400, 1600, 'Plato del restaurante de Sister Moon', 'Restaurante'],
   ['sm-090', 'new:restaurante-plato-09566', 2400, 1600, 'Plato del restaurante de Sister Moon', 'Restaurante'],
-];
-
-export const pendingAerials = [
-  { id: 'sm-aerial-0108', key: 'villas-azul-dron-0108', note: 'Pendiente de identificación' },
-  { id: 'sm-aerial-0109', key: 'villas-azul-dron-0109', note: 'Pendiente de identificación' },
-  { id: 'sm-aerial-0110', key: 'villas-azul-dron-0110', note: 'Pendiente de identificación' },
+  ['sm-091', 'new:villas-azul-dron-0108', 2400, 1600, 'Vista exterior aérea de Villa 4', 'Villa 4'],
+  ['sm-092', 'new:villas-azul-dron-0109', 2400, 1600, 'Exterior de Villa 4 entre la vegetación', 'Villa 4'],
+  ['sm-093', 'new:villas-azul-dron-0110', 2400, 1600, 'Terraza y piscina de Villa 4', 'Villa 4'],
 ];
 
 export const photos: Photo[] = rawPhotos.map(([id, asset, width, height, alt, group]) => {
@@ -165,7 +162,7 @@ export const photos: Photo[] = rawPhotos.map(([id, asset, width, height, alt, gr
   if (asset.startsWith('http')) {
     url = asset;
   } else if (asset.startsWith('new:')) {
-    url = ikNew(asset.slice(4));
+    url = ikNew(asset.slice(4), width);
   } else {
     url = `${ENDPOINT}/sistermoon/${asset}`;
   }
@@ -271,9 +268,9 @@ export const villaList: Villa[] = [
     slug: 'villa-4',
     name: 'Villa 4',
     intro: 'Una opción para compartir unos días de isla, con piscina privada y terraza BBQ. Consulta la distribución y la capacidad para tu grupo.',
-    cover: photosById['sm-007'].url,
-    photoAlt: 'Ambiente del hotel y piscina junto al mar, imagen de referencia para Villa 4',
-    photoNote: 'Esta foto muestra el ambiente general del hotel como referencia. Las fotos verificadas de Villa 4 se confirmarán al consultar.',
+    cover: photosById['sm-092'].url,
+    photoAlt: 'Vista aérea de Villa 4, su jardín y piscina privada',
+    fichaPhotoIds: ['sm-091', 'sm-092', 'sm-093'],
     ideal: 5,
     maxConditioned: 7,
     services: ['1 cama doble + litera de 2 camas', 'A/C', 'Piscina privada', 'Terraza BBQ', 'Vista al mar'],

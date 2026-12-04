@@ -3,6 +3,7 @@ import { CalendarDays, Users, Search, Minus, Plus, X } from 'lucide-react';
 import { useBooking, todayInPanama } from './BookingContext';
 import { useNavigate } from '../router';
 import { nightsBetween } from '../booking/utils';
+import { LocalizedDateInput } from './LocalizedDateInput';
 
 type SearchBarProps = {
   variant?: 'hero' | 'inline';
@@ -66,13 +67,7 @@ export function SearchBar({ variant = 'hero', onSubmit }: SearchBarProps) {
         <span>ENTRADA</span>
         <div className="search-field-input">
           <CalendarDays size={17} />
-          <input
-            type="date"
-            min={today}
-            aria-label="Fecha de entrada"
-            value={state.checkIn}
-            onChange={(e) => setCheckIn(e.target.value)}
-          />
+          <LocalizedDateInput min={today} ariaLabel="Fecha de entrada" value={state.checkIn} onChange={setCheckIn} />
         </div>
       </label>
 
@@ -80,13 +75,7 @@ export function SearchBar({ variant = 'hero', onSubmit }: SearchBarProps) {
         <span>SALIDA</span>
         <div className="search-field-input">
           <CalendarDays size={17} />
-          <input
-            type="date"
-            min={state.checkIn || today}
-            aria-label="Fecha de salida"
-            value={state.checkOut}
-            onChange={(e) => setCheckOut(e.target.value)}
-          />
+          <LocalizedDateInput min={state.checkIn || today} ariaLabel="Fecha de salida" value={state.checkOut} onChange={setCheckOut} />
         </div>
       </label>
 

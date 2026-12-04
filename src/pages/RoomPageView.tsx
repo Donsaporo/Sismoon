@@ -1,4 +1,4 @@
-import { hotelInfo, photosById, roomExteriorNote, roomPages, type RoomPage } from '../data/catalog';
+import { hotelInfo, photosById, roomPages, type RoomPage } from '../data/catalog';
 import { Breadcrumbs, PageIntro } from '../components/Shared';
 import { BookingModule } from '../components/BookingModule';
 import { useNavigate } from '../router';
@@ -8,7 +8,8 @@ export default function RoomPageView({ room }: { room: RoomPage }) {
   const navigate = useNavigate();
   const related = room.folderRelated.map((id) => photosById[id]);
   const fallback = room.fallback.map((id) => photosById[id]);
-  const display = related.length > 0 ? related : fallback;
+  const interiors = ['sm-026', 'sm-027', 'sm-028'].map((id) => photosById[id]).filter(Boolean);
+  const display = [...related, ...fallback, ...interiors].filter((photo, index, all) => all.findIndex((item) => item.id === photo.id) === index);
 
   const scrollToBooking = () => {
     document.getElementById('booking-module')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -17,13 +18,13 @@ export default function RoomPageView({ room }: { room: RoomPage }) {
   return (
     <div className="page">
       <Breadcrumbs items={[{ label: 'Inicio', to: '/' }, { label: 'Habitaciones', to: '/habitaciones' }, { label: room.label }]} />
-      <PageIntro overline="HABITACIÓN" title={room.label} copy="¿Te interesa esta habitación? Dinos cuándo quieres venir y cuántos vienen contigo. Te confirmamos la disponibilidad, el plan y las condiciones para tu estancia." />
+      <PageIntro overline="HABITACIÓN" title={room.label} copy="Revisa disponibilidad y tarifa para tus fechas. Elige tu plan y continúa con la reserva desde esta página." />
 
       <div className="villa-layout">
         <div className="villa-main">
           <section className="gallery-section">
-            <h2>Exteriores del hotel</h2>
-            <p className="small-copy">{roomExteriorNote}</p>
+            <h2>Habitaciones y espacios</h2>
+            <p className="small-copy">La galería combina exteriores con interiores representativos de las habitaciones; confirma disponibilidad para esta unidad con el selector de fechas.</p>
             <div className="room-photo-grid">
               {display.map((photo) => (
                 <button key={photo.id} className="room-photo-item" style={{ backgroundImage: `url(${photo.url})` }} role="img" aria-label={photo.alt} onClick={() => navigate('/galeria')} />

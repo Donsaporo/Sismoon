@@ -235,7 +235,6 @@ function ResultCard({ result, onSelect, expanded, onToggleDetail, dimmed, guests
         ) : (
           <div className="result-card-image-placeholder" />
         )}
-        {result.accommodationId === 'villa-4' && <span className="villa-ref-badge">Ambiente del hotel · imagen de referencia</span>}
       </div>
 
       <div className="result-card-body">
@@ -294,6 +293,10 @@ function ResultCard({ result, onSelect, expanded, onToggleDetail, dimmed, guests
                       <span>{formatCurrency(result.plans[0].extrasTotalCents)}</span>
                     </div>
                   )}
+                  <div className="price-detail-row">
+                    <span>Impuesto hotelero (ITBMS de hospedaje, 10%)</span>
+                    <span>{formatCurrency(result.plans[0].nights.reduce((sum, night) => sum + Math.round((night.amountCents * 0.10 + Number.EPSILON) * 100) / 100, 0))}</span>
+                  </div>
                   <div className="price-detail-row price-detail-total">
                     <span>Total</span>
                     <strong>{formatCurrency(result.plans[0].totalCents)}</strong>

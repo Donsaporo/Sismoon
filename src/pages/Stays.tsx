@@ -70,12 +70,10 @@ export default function Stays() {
               <article key={item.to} className="catalog-card">
                 <button className="catalog-image" style={{ backgroundImage: `url(${item.image})` }} role="img" aria-label={item.alt} onClick={() => navigate(item.to)}>
                   <span className="catalog-category">{item.category}</span>
-                  {villa?.slug === 'villa-4' && <span className="villa-ref-badge">Ambiente del hotel · imagen de referencia</span>}
                 </button>
                 <div className="catalog-body">
                   <h3>{item.name}</h3>
                   <p className="catalog-meta">{item.meta}</p>
-                  {villa?.photoNote && <p className="catalog-note">{villa.photoNote}</p>}
                   <div className="catalog-actions">
                     <button className="dark-button" onClick={() => navigate(item.to)}>Ver alojamiento <ArrowRight size={15} /></button>
                     <button

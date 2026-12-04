@@ -4,6 +4,7 @@ import { faqs, hotelInfo } from '../data/catalog';
 import { Breadcrumbs, PageIntro } from '../components/Shared';
 import { todayInPanama } from '../booking/utils';
 import { useNavigate } from '../router';
+import { LocalizedDateInput } from '../components/LocalizedDateInput';
 
 type Topic = 'Alojamiento' | 'Tours' | 'Restaurantes' | 'Cómo llegar' | 'Ayúdame a elegir';
 
@@ -200,10 +201,10 @@ export default function Contact() {
             {showsStayDates && (
               <div className="date-grid">
                 <label>Entrada
-                  <input type="date" min={today} value={form.startDate} onChange={(event) => update({ startDate: event.target.value })} />
+                  <LocalizedDateInput ariaLabel="Fecha de entrada" min={today} value={form.startDate} onChange={(value) => update({ startDate: value })} />
                 </label>
                 <label>Salida
-                  <input type="date" min={form.startDate || today} value={form.endDate} onChange={(event) => update({ endDate: event.target.value })} />
+                  <LocalizedDateInput ariaLabel="Fecha de salida" min={form.startDate || today} value={form.endDate} onChange={(value) => update({ endDate: value })} />
                 </label>
               </div>
             )}
@@ -211,7 +212,7 @@ export default function Contact() {
 
             {showsVisitDate && (
               <label>{topic === 'Cómo llegar' ? 'Fecha orientativa de llegada' : 'Fecha de la visita'}
-                <input type="date" min={today} value={form.visitDate} onChange={(event) => update({ visitDate: event.target.value })} />
+                <LocalizedDateInput ariaLabel={topic === 'Cómo llegar' ? 'Fecha orientativa de llegada' : 'Fecha de la visita'} min={today} value={form.visitDate} onChange={(value) => update({ visitDate: value })} />
               </label>
             )}
 

@@ -6,6 +6,7 @@ import { bookingConfig } from '../booking/config';
 import type { QuoteResult } from '../booking/types';
 import { formatCurrency, nightsLabel, nightsBetween } from '../booking/utils';
 import { useNavigate } from '../router';
+import { LocalizedDateInput } from './LocalizedDateInput';
 
 const bookingService = new BookingService(bookingConfig);
 
@@ -102,10 +103,10 @@ export function BookingModule({ accommodationId, capacity, maxCapacity }: Bookin
 
       <div className="booking-module-dates">
         <label>Entrada
-          <input type="date" min={today} value={state.checkIn} onChange={(e) => setCheckIn(e.target.value)} />
+          <LocalizedDateInput ariaLabel="Fecha de entrada" min={today} value={state.checkIn} onChange={setCheckIn} />
         </label>
         <label>Salida
-          <input type="date" min={state.checkIn || today} value={state.checkOut} onChange={(e) => setCheckOut(e.target.value)} />
+          <LocalizedDateInput ariaLabel="Fecha de salida" min={state.checkIn || today} value={state.checkOut} onChange={setCheckOut} />
         </label>
       </div>
 

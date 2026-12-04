@@ -33,12 +33,12 @@ export default function Rooms() {
         <div className="plans-grid">
           <article className="plan-card">
             <h3>Habitación sin desayuno</h3>
-            <p className="plan-desc">El plan base del hotel. El impuesto hotelero (ITBMS de hospedaje del 10%) se desglosa en tu cotización.</p>
+            <p className="plan-desc">El plan base del hotel. El ITBMS de hospedaje (10%) se desglosa en tu cotización.</p>
             <button className="dark-button" onClick={() => navigate('/reservar?tipo=room')}>Ver disponibilidad <ArrowRight size={15} /></button>
           </article>
           <article className="plan-card">
             <h3>Habitación con desayuno</h3>
-            <p className="plan-desc">Incluye desayuno americano. El impuesto hotelero (ITBMS de hospedaje del 10%) se desglosa en tu cotización.</p>
+            <p className="plan-desc">Incluye desayuno americano. El ITBMS de hospedaje (10%) se desglosa en tu cotización.</p>
             <button className="dark-button" onClick={() => navigate('/reservar?tipo=room')}>Ver disponibilidad <ArrowRight size={15} /></button>
           </article>
         </div>

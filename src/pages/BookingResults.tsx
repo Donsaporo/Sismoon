@@ -294,7 +294,7 @@ function ResultCard({ result, onSelect, expanded, onToggleDetail, dimmed, guests
                     </div>
                   )}
                   <div className="price-detail-row">
-                    <span>Impuesto hotelero (ITBMS de hospedaje, 10%)</span>
+                    <span>ITBMS de hospedaje (10%)</span>
                     <span>{formatCurrency(result.plans[0].nights.reduce((sum, night) => sum + Math.round((night.amountCents * 0.10 + Number.EPSILON) * 100) / 100, 0))}</span>
                   </div>
                   <div className="price-detail-row price-detail-total">

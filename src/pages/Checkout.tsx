@@ -135,7 +135,7 @@ export default function Checkout() {
     if (!g.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(g.email)) { setFormError('Indica un correo válido.'); return; }
     if (g.phone.replace(/\D/g, '').length < 8 || g.phone.replace(/\D/g, '').length > 15) { setFormError('Indica el teléfono con su código internacional, por ejemplo +507 6611-5399.'); return; }
     const address = g.billingAddress;
-    if (!address.line1.trim() || !address.city.trim() || !(address.countryCode.trim() === '840' ? /^[A-Z]{2}$/.test(address.state.trim().toUpperCase()) : /^[A-Z]{2}-[A-Z0-9]{1,3}$/.test(address.state.trim().toUpperCase())) || !address.postalCode.trim() || !/^\d{3}$/.test(address.countryCode)) { setFormError('Completa la dirección de facturación y sus códigos postales y de país.'); return; }
+    if (!address.line1.trim() || !address.city.trim() || !/^\d{3}$/.test(address.countryCode)) { setFormError('Completa la dirección, la ciudad y el país de facturación.'); return; }
     setFormError('');
     setStep('review');
   };
@@ -204,13 +204,13 @@ export default function Checkout() {
                     <label>Ciudad
                       <input type="text" required maxLength={25} autoComplete="address-level2" value={state.guest.billingAddress.city} onChange={(e) => setGuest({ ...state.guest, billingAddress: { ...state.guest.billingAddress, city: e.target.value } })} />
                     </label>
-                    <label>Provincia o estado (ISO 3166-2; Panamá: PA-8; EE.UU.: NY)
-                      <input type="text" required maxLength={25} placeholder="PA-8 o NY" autoComplete="address-level1" value={state.guest.billingAddress.state} onChange={(e) => setGuest({ ...state.guest, billingAddress: { ...state.guest.billingAddress, state: e.target.value.toUpperCase() } })} />
+                    <label>Provincia o estado (opcional)
+                      <input type="text" maxLength={25} placeholder="Opcional" autoComplete="address-level1" value={state.guest.billingAddress.state} onChange={(e) => setGuest({ ...state.guest, billingAddress: { ...state.guest.billingAddress, state: e.target.value.toUpperCase() } })} />
                     </label>
                   </div>
                   <div className="form-row-2">
-                    <label>Código postal
-                      <input type="text" required minLength={1} maxLength={10} autoComplete="postal-code" value={state.guest.billingAddress.postalCode} onChange={(e) => setGuest({ ...state.guest, billingAddress: { ...state.guest.billingAddress, postalCode: e.target.value } })} />
+                    <label>Código postal (opcional)
+                      <input type="text" maxLength={10} placeholder="Opcional" autoComplete="postal-code" value={state.guest.billingAddress.postalCode} onChange={(e) => setGuest({ ...state.guest, billingAddress: { ...state.guest.billingAddress, postalCode: e.target.value } })} />
                     </label>
                     <label>País (código ISO numérico; Panamá: 591)
                       <input type="text" required inputMode="numeric" pattern="[0-9]{3}" maxLength={3} placeholder="591" autoComplete="country" value={state.guest.billingAddress.countryCode} onChange={(e) => setGuest({ ...state.guest, billingAddress: { ...state.guest.billingAddress, countryCode: e.target.value.replace(/\D/g, '') } })} />
@@ -252,7 +252,7 @@ export default function Checkout() {
                         </div>
                       ))}
                     </div>
-                    <div className="summary-line"><span>Impuesto hotelero (10%)</span><span>{formatCurrency(quote.nights.reduce((sum, n) => sum + roundMoney(n.amountCents * 0.10), 0))}</span></div>
+                    <div className="summary-line"><span>ITBMS de hospedaje (10%)</span><span>{formatCurrency(quote.nights.reduce((sum, n) => sum + roundMoney(n.amountCents * 0.10), 0))}</span></div>
                     <div className="summary-line summary-total"><span>Total a pagar ahora</span><strong>{formatCurrency(quote.totalCents)}</strong></div>
                     <p className="review-pay-at-hotel">El cobro se procesa ahora con tarjeta. La reserva se confirma después de la aprobación.</p>
                     {quote.inclusions.length > 0 && (
@@ -310,7 +310,7 @@ export default function Checkout() {
               <>
                 <div className="summary-line"><span>Alojamiento</span><span>{formatCurrency(quote.accommodationSubtotalCents)}</span></div>
                 {quote.extrasTotalCents > 0 && <div className="summary-line"><span>Adicionales</span><span>{formatCurrency(quote.extrasTotalCents)}</span></div>}
-                <div className="summary-line"><span>Impuesto hotelero (10%)</span><span>{formatCurrency(quote.nights.reduce((sum, n) => sum + roundMoney(n.amountCents * 0.10), 0))}</span></div>
+                <div className="summary-line"><span>ITBMS de hospedaje (10%)</span><span>{formatCurrency(quote.nights.reduce((sum, n) => sum + roundMoney(n.amountCents * 0.10), 0))}</span></div>
                 <div className="summary-line summary-total"><span>Total a pagar ahora</span><strong>{formatCurrency(quote.totalCents)}</strong></div>
                 <div className="summary-line"><span>Pago</span><span>Tarjeta en línea</span></div>
                 {quote.inclusions.map((inc) => (

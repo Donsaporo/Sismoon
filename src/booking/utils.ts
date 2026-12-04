@@ -31,10 +31,6 @@ export function formatDateInput(dateStr: string): string {
   return `${day}/${month}/${year}`;
 }
 
-export function roundMoney(amountCents: number): number {
-  return Math.round(amountCents);
-}
-
 export function nightsBetween(checkIn: string, checkOut: string): number {
   const start = parsePanamaDate(checkIn);
   const end = parsePanamaDate(checkOut);

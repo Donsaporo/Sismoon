@@ -1,5 +1,5 @@
 import { ArrowRight } from 'lucide-react';
-import { photosById, roomExteriorNote, roomPages } from '../data/catalog';
+import { photosById, roomPages } from '../data/catalog';
 import { Breadcrumbs, PageIntro } from '../components/Shared';
 import { useNavigate } from '../router';
 
@@ -14,8 +14,8 @@ export default function Rooms() {
 
       <section className="gallery-section">
         <div className="section-head">
-          <h2>Un vistazo al hotel</h2>
-          <p className="small-copy">{roomExteriorNote}</p>
+          <h2>Fotos de las habitaciones</h2>
+          <p className="small-copy">Conoce exteriores e interiores representativos. Abre una ficha para revisar fotos, disponibilidad y tarifa para tus fechas.</p>
         </div>
         <div className="photo-strip">
           {gallery.map((photo) => (
@@ -46,7 +46,7 @@ export default function Rooms() {
 
       <section className="room-links-box">
         <h3>Conoce nuestras habitaciones</h3>
-        <p className="small-copy">Cada habitación tiene su ficha: elige la tuya y la consultamos contigo.</p>
+        <p className="small-copy">Elige una habitación para ver su ficha y revisar disponibilidad y tarifa para tus fechas.</p>
         <div className="room-links">
           {roomPages.map((room) => (
             <button key={room.slug} onClick={() => navigate(`/habitaciones/${room.slug}`)}>{room.label}</button>

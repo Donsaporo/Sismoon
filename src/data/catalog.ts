@@ -171,9 +171,54 @@ export const photos: Photo[] = rawPhotos.map(([id, asset, width, height, alt, gr
 
 export const photosById: Record<string, Photo> = Object.fromEntries(photos.map((photo) => [photo.id, photo]));
 
-// Every photo in `photos` has been curated into the hotel catalogue. Keep pending
-// aerials out of the public gallery until the hotel identifies them.
-export const publicGalleryIds: string[] = photos.map((photo) => photo.id);
+// Selección breve para la galería pública. El catálogo completo se conserva
+// para las fichas de alojamiento y sus galerías específicas.
+export const publicGalleryIds: string[] = [
+  'sm-003',
+  'sm-005',
+  'sm-007',
+  'sm-009',
+  'sm-010',
+  'sm-014',
+  'sm-085',
+  'sm-086',
+  'sm-087',
+  'sm-018',
+  'sm-024',
+  'sm-026',
+  'sm-027',
+  'sm-028',
+  'sm-016',
+  'sm-017',
+  'sm-032',
+  'sm-034',
+  'sm-035',
+  'sm-036',
+  'sm-038',
+  'sm-042',
+  'sm-043',
+  'sm-044',
+  'sm-046',
+  'sm-048',
+  'sm-051',
+  'sm-052',
+  'sm-055',
+  'sm-061',
+  'sm-063',
+  'sm-064',
+  'sm-065',
+  'sm-066',
+  'sm-091',
+  'sm-092',
+  'sm-093',
+  'sm-069',
+  'sm-071',
+  'sm-073',
+  'sm-076',
+  'sm-080',
+  'sm-084',
+  'sm-088',
+];
 export const publicGalleryPhotos = publicGalleryIds
   .map((id) => photosById[id])
   .filter((photo): photo is Photo => Boolean(photo));

@@ -164,7 +164,7 @@ export function BookingModule({ accommodationId, capacity, maxCapacity }: Bookin
           </div>
           <span className="booking-module-quote-avg">{nightsLabel(nights)} · Promedio {formatCurrency(quote.averagePerNightCents)} por noche</span>
           <div className="booking-module-deposit">
-            <span>Pago en el hotel · sin cobro online</span>
+            <span>Pago seguro en línea · tarjeta</span>
           </div>
           {quote.inclusions.map((inc) => (
             <div key={inc} className="booking-module-inclusion"><Check size={12} /> {inc}</div>

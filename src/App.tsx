@@ -34,7 +34,7 @@ const routeMeta: Record<string, { title: string; description: string }> = {
   '/galeria': { title: `Galería | ${BASE}`, description: 'Recorre en fotos el hotel, las villas, el glamping y el entorno de Isla Grande. Mira el lugar, imagínate el rato.' },
   '/contacto': { title: `Consulta tu visita | ${BASE}`, description: 'Arma tu consulta: alojamiento, tours, restaurantes, cómo llegar o ayuda para elegir. Atención de 9:00 a. m. a 6:00 p. m.' },
   '/reservar': { title: `Disponibilidad y tarifas | ${BASE}`, description: 'Elige tus fechas y encuentra tu espacio en la isla. Consulta disponibilidad y el total de tu estancia.' },
-  '/reservar/checkout': { title: `Tu reserva | ${BASE}`, description: 'Completa tu reserva en Sister Moon. Demostración: no se realizan reservas ni cobros.' },
+  '/reservar/checkout': { title: `Tu reserva | ${BASE}`, description: 'Completa tu reserva en Sister Moon. Paga de forma segura en línea y confirma tu estancia tras la aprobación.' },
 };
 
 type Meta = { title: string; description: string };

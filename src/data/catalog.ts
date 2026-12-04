@@ -174,7 +174,9 @@ export const photos: Photo[] = rawPhotos.map(([id, asset, width, height, alt, gr
 
 export const photosById: Record<string, Photo> = Object.fromEntries(photos.map((photo) => [photo.id, photo]));
 
-export const publicGalleryIds: string[] = [];
+// Every photo in `photos` has been curated into the hotel catalogue. Keep pending
+// aerials out of the public gallery until the hotel identifies them.
+export const publicGalleryIds: string[] = photos.map((photo) => photo.id);
 export const publicGalleryPhotos = publicGalleryIds
   .map((id) => photosById[id])
   .filter((photo): photo is Photo => Boolean(photo));

@@ -27,8 +27,8 @@ export default function Stays() {
   const filtered = catalogItems.filter((item) => {
     if (type !== 'Todas' && item.category !== type) return false;
     if (groupSize === 0) return true;
-    if (item.category === 'Habitaciones') return false;
-    if (item.category === 'Glamping') return false;
+    if (item.category === 'Habitaciones') return groupSize <= 4;
+    if (item.category === 'Glamping') return groupSize <= 4;
     const villa = villaList.find((entry) => entry.name === item.name);
     return villa ? villa.maxConditioned >= groupSize : false;
   });
@@ -59,7 +59,7 @@ export default function Stays() {
       {filtered.length === 0 ? (
         <div className="empty-state">
           <p>No hay alojamientos con estos filtros.</p>
-          <p className="small-copy">Las habitaciones y el glamping se cotizan por consulta; prueba con otro tamaño de grupo o restablece los filtros.</p>
+          <p className="small-copy">Prueba con otro tamaño de grupo o restablece los filtros. Para grupos grandes, consulta la capacidad ampliada de las villas.</p>
           <button className="ghost-button" onClick={resetFilters}>Restablecer filtros</button>
         </div>
       ) : (
@@ -78,7 +78,10 @@ export default function Stays() {
                   {villa?.photoNote && <p className="catalog-note">{villa.photoNote}</p>}
                   <div className="catalog-actions">
                     <button className="dark-button" onClick={() => navigate(item.to)}>Ver alojamiento <ArrowRight size={15} /></button>
-                    <button className="ghost-button" onClick={() => navigate('/reservar')}>Ver disponibilidad</button>
+                    <button
+                      className="ghost-button"
+                      onClick={() => navigate(item.category === 'Villas' || item.category === 'Glamping' ? `${item.to}#booking-module` : '/reservar?tipo=room')}
+                    >Ver disponibilidad</button>
                   </div>
                 </div>
               </article>

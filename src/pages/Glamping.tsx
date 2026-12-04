@@ -30,11 +30,13 @@ export default function Glamping() {
         </div>
 
         <aside className="villa-aside">
-          <BookingModule
-            accommodationId="glamping"
-            capacity={2}
-            maxCapacity={4}
-          />
+          <div id="booking-module">
+            <BookingModule
+              accommodationId="glamping"
+              capacity={2}
+              maxCapacity={4}
+            />
+          </div>
         </aside>
       </div>
     </div>

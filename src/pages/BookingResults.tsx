@@ -77,7 +77,7 @@ export default function BookingResults() {
       <Breadcrumbs items={[{ label: 'Inicio', to: '/' }, { label: 'Reservar' }]} />
 
       <div className="booking-info-banner">
-        <strong>Pago seguro en línea</strong> · El cobro se procesa antes de confirmar la reserva; Lobby la registra después de la aprobación. Busca tu espacio y revisa el total.
+        <strong>Pago seguro en línea</strong> · BAC PowerTranz procesa el cobro y Lobby registra la reserva después de la aprobación. Consulta disponibilidad y revisa el total.
       </div>
 
       <div className="results-header">
@@ -271,7 +271,7 @@ function ResultCard({ result, onSelect, expanded, onToggleDetail, dimmed, guests
                     <strong className="result-plan-name">{plan.planName}</strong>
                     <span className="result-plan-total">{formatCurrency(plan.totalCents)}</span>
                     <span className="result-plan-avg">Promedio {formatCurrency(plan.averagePerNightCents)} por noche</span>
-                    <span className="result-plan-deposit">Pago en línea al reservar</span>
+                    <span className="result-plan-deposit">Tarjeta en línea · pago al confirmar</span>
                   </div>
                   <button className="dark-button" onClick={() => onSelect(result, plan)}>
                     Elegir <ArrowRight size={15} />
@@ -300,7 +300,7 @@ function ResultCard({ result, onSelect, expanded, onToggleDetail, dimmed, guests
                   </div>
                   <div className="price-detail-row">
                     <span>Pago</span>
-                    <span>En el hotel</span>
+                    <span>Tarjeta en línea al confirmar</span>
                   </div>
                 </div>
               )}

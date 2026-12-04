@@ -33,12 +33,12 @@ export default function Rooms() {
           <article className="plan-card">
             <h3>Habitación sin desayuno</h3>
             <p className="plan-desc">El plan base del hotel. ITBMS incluido.</p>
-            <button className="dark-button" onClick={() => navigate('/reservar')}>Ver disponibilidad <ArrowRight size={15} /></button>
+            <button className="dark-button" onClick={() => navigate('/reservar?tipo=room')}>Ver disponibilidad <ArrowRight size={15} /></button>
           </article>
           <article className="plan-card">
             <h3>Habitación con desayuno</h3>
             <p className="plan-desc">Incluye desayuno americano e ITBMS.</p>
-            <button className="dark-button" onClick={() => navigate('/reservar')}>Ver disponibilidad <ArrowRight size={15} /></button>
+            <button className="dark-button" onClick={() => navigate('/reservar?tipo=room')}>Ver disponibilidad <ArrowRight size={15} /></button>
           </article>
         </div>
       </section>

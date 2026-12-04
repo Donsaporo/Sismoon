@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { ChevronRight, RotateCcw } from 'lucide-react';
 import { galleryGroups, type Photo, photosForGroup } from '../data/catalog';
 import { Breadcrumbs, PageIntro, Lightbox } from '../components/Shared';
+import { useNavigate } from '../router';
 const PAGE_SIZE = 16;
 
 export default function Gallery() {
+  const navigate = useNavigate();
   const [filter, setFilter] = useState<string>('Todas');
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [lightbox, setLightbox] = useState<number | null>(null);
@@ -65,9 +67,18 @@ export default function Gallery() {
         </>
       ) : (
         <div className="gallery-empty">
-          <p>Estamos preparando una nueva selección de fotos de Sister Moon.</p>
+          <p>Estamos preparando esta selección de fotos.</p>
         </div>
       )}
+
+      <section className="conditions-box">
+        <h2>¿Te imaginas aquí?</h2>
+        <p>Explora las habitaciones, villas y glamping, y consulta qué hay disponible para tus fechas.</p>
+        <div className="catalog-actions">
+          <button className="dark-button" onClick={() => navigate('/alojamientos')}>Explorar alojamientos <ChevronRight size={15} /></button>
+          <button className="ghost-button" onClick={() => navigate('/reservar')}>Buscar disponibilidad</button>
+        </div>
+      </section>
     </div>
   );
 }

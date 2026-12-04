@@ -25,7 +25,7 @@ export default function Villas() {
               {villa.photoNote && <p className="catalog-note">{villa.photoNote}</p>}
               <div className="catalog-actions">
                 <button className="dark-button" onClick={() => navigate(`/villas/${villa.slug}`)}>Ver villa <ArrowRight size={15} /></button>
-                <button className="ghost-button" onClick={() => navigate('/reservar')}>Ver disponibilidad</button>
+                <button className="ghost-button" onClick={() => navigate(`/villas/${villa.slug}#booking-module`)}>Ver disponibilidad</button>
               </div>
             </div>
           </article>

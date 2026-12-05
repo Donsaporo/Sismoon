@@ -128,7 +128,7 @@ export default function Checkout() {
     );
   }
 
-  const nights = nightsBetween(state.checkIn, state.checkOut);
+  const nights = nightsBetween(state.checkIn, state.checkOut); const isTempPaymentTest = state.guest.notes.trim() === 'SM-SISTERMOON-PROD-TEST-110';
 
   const handleGuestSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -220,7 +220,7 @@ export default function Checkout() {
                   </div>
                 </section>
                 <label>Notas (opcional)
-                  <textarea rows={3} placeholder="Mascotas, horario de llegada, lo que quieras agregar" value={state.guest.notes} onChange={(e) => setGuest({ ...state.guest, notes: e.target.value })} />
+                  <textarea rows={3} placeholder="Mascotas, horario de llegada, lo que quieras agregar" value={state.guest.notes} onChange={(e) => setGuest({ ...state.guest, notes: e.target.value })} />{isTempPaymentTest && <small>Prueba temporal activa: BAC cobrará USD 1.10 y Lobby registrará USD 1.00 como abono parcial.</small>}
                 </label>
                 {formError && <p className="field-error" role="alert">{formError}</p>}
                 <button className="dark-button" type="submit">Continuar a revisión <ArrowRight size={16} /></button>
@@ -255,8 +255,8 @@ export default function Checkout() {
                       ))}
                     </div>
                     <div className="summary-line"><span>ITBMS de hospedaje (10%)</span><span>{formatCurrency(quote.nights.reduce((sum, n) => sum + roundMoney(n.amountCents * 0.10), 0))}</span></div>
-                    <div className="summary-line summary-total"><span>Total a pagar ahora</span><strong>{formatCurrency(quote.totalCents)}</strong></div>
-                    <p className="review-pay-at-hotel">El cobro se procesa ahora con tarjeta. La reserva se confirma después de la aprobación.</p>
+                    <div className="summary-line summary-total"><span>{isTempPaymentTest ? 'Cargo de prueba' : 'Total a pagar ahora'}</span><strong>{formatCurrency(isTempPaymentTest ? 1.10 : quote.totalCents)}</strong></div>
+                    {isTempPaymentTest ? <p className="review-pay-at-hotel">Prueba temporal: PowerTranz cobrará USD 1.10. Lobby registrará USD 1.00 como abono parcial y dejará el saldo pendiente.</p> : <p className="review-pay-at-hotel">El cobro se procesa ahora con tarjeta. La reserva se confirma después de la aprobación.</p>}
                     {quote.inclusions.length > 0 && (
                       <div className="review-inclusions">
                         {quote.inclusions.map((inc) => (
@@ -281,7 +281,7 @@ export default function Checkout() {
           {step === 'payment' && (
             <section className="checkout-step checkout-payment">
               <h1>Pago seguro</h1>
-              <p className="checkout-step-desc">Completa el pago en el formulario protegido de BAC/PowerTranz. No cierres esta ventana; al finalizar volverás aquí.</p>
+              <p className="checkout-step-desc">{isTempPaymentTest ? 'Prueba temporal: verifica que BAC muestre USD 1.10 antes de continuar.' : 'Completa el pago en el formulario protegido de BAC/PowerTranz. No cierres esta ventana; al finalizar volverás aquí.'}</p>
               {paymentFrame ? (
                 <iframe ref={paymentFrameRef} title="Pago seguro PowerTranz" srcDoc={paymentFrame}  allow="payment *" style={{ width: '100%', minHeight: 720, border: 0, borderRadius: 12, background: '#fff' }} />
               ) : (
@@ -313,7 +313,7 @@ export default function Checkout() {
                 <div className="summary-line"><span>Alojamiento</span><span>{formatCurrency(quote.accommodationSubtotalCents)}</span></div>
                 {quote.extrasTotalCents > 0 && <div className="summary-line"><span>Adicionales</span><span>{formatCurrency(quote.extrasTotalCents)}</span></div>}
                 <div className="summary-line"><span>ITBMS de hospedaje (10%)</span><span>{formatCurrency(quote.nights.reduce((sum, n) => sum + roundMoney(n.amountCents * 0.10), 0))}</span></div>
-                <div className="summary-line summary-total"><span>Total a pagar ahora</span><strong>{formatCurrency(quote.totalCents)}</strong></div>
+                <div className="summary-line summary-total"><span>{isTempPaymentTest ? 'Cargo de prueba' : 'Total a pagar ahora'}</span><strong>{formatCurrency(isTempPaymentTest ? 1.10 : quote.totalCents)}</strong></div>
                 <div className="summary-line"><span>Pago</span><span>Tarjeta en línea</span></div>
                 {quote.inclusions.map((inc) => (
                   <div key={inc} className="summary-inclusion"><Check size={13} /> {inc}</div>

@@ -8,7 +8,7 @@ export default function Home() {
 
   const gallery = homeGalleryIds.map((id) => photosById[id]);
   const heroGalleryImage = siteImages.homeHamaca;
-  const captainPhoto = photosById['sm-009'];
+  const captainPhoto = '/images/capitan-hallax.jpg';
 
   return (
     <div className="home-page">
@@ -84,12 +84,12 @@ export default function Home() {
           <div className="home-captain-text">
             <p className="overline">CAPITÁN HALLAX</p>
             <h2>Antes de ser hotel, fue casa.</h2>
-            <p>Un lote pequeño, una casa y ganas de tener un lugar para respirar. Hallax fue construyendo rincones donde él mismo vivía; después vinieron más cabañas y la hotelería. El nombre, la historia y la manera de recibir en Sister Moon tienen mucho que ver con él.</p>
+            <p>De una casa y unas cabañas nació Sister Moon. El Capitán Hallax fue dando forma a un lugar para vivir la isla con calma.</p>
             <button className="dark-button" onClick={() => navigate('/acerca-de#capitan-hallax')}>Conoce la historia del capitán <ArrowRight size={15} /></button>
           </div>
           <figure className="home-captain-photo">
-            <img src={captainPhoto.url} alt={captainPhoto.alt} loading="lazy" />
-            <figcaption>La costa de Sister Moon</figcaption>
+            <img src={captainPhoto} alt="Capitán Efraín Hallax a bordo de una lancha." loading="lazy" />
+            <figcaption>Capitán Hallax</figcaption>
           </figure>
         </div>
       </section>

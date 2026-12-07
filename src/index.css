@@ -1271,3 +1271,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .search-field-input .localized-date-value { font-size: 14px; }
 .booking-module .localized-date-field { height: 38px; padding: 0 10px; border-radius: 8px; }
 .consult-form .localized-date-field { width: 100%; }
+
+
+/* Make the whole localized date control, including its calendar icon, open the native picker. */
+.search-field-input .localized-date-field input[type="date"] { left: -30px; width: calc(100% + 30px); z-index: 2; }
+.localized-date-field input[type="date"] { z-index: 2; }

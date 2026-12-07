@@ -8,6 +8,12 @@ type LocalizedDateInputProps = {
 };
 
 export function LocalizedDateInput({ value, min, ariaLabel, onChange }: LocalizedDateInputProps) {
+  const openPicker = (input: HTMLInputElement) => {
+    if (typeof input.showPicker === 'function') {
+      try { input.showPicker(); } catch { /* Keep native keyboard and focus behavior as fallback. */ }
+    }
+  };
+
   return (
     <span className="localized-date-field">
       <span className="localized-date-value">{value ? formatDateInput(value) : 'dd/mm/aaaa'}</span>
@@ -16,6 +22,7 @@ export function LocalizedDateInput({ value, min, ariaLabel, onChange }: Localize
         min={min}
         value={value}
         aria-label={ariaLabel}
+        onClick={(event) => openPicker(event.currentTarget)}
         onChange={(event) => onChange(event.target.value)}
       />
     </span>

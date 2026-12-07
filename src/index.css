@@ -1327,3 +1327,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .date-picker-popover { width: min(320px, calc(100vw - 32px)); }
   .search-bar .guest-panel { width: min(320px, calc(100vw - 32px)); }
 }
+
+.date-picker-popover.is-above { top: auto; bottom: calc(100% + 10px); }
+.date-picker-heading { text-transform: none; }
+.search-bar:not(.search-bar-inline) .guest-panel { top: auto; bottom: calc(100% + 8px); }

@@ -90,7 +90,40 @@ function Routes() {
     }
   }, [path, anchor]);
 
-  if (path === '/') return <Home />;
+    useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!('IntersectionObserver' in window)) return;
+
+    const targets = Array.from(document.querySelectorAll<HTMLElement>(
+      '#contenido section, #contenido article, #contenido .stay-card, #contenido .catalog-card, #contenido .result-card'
+    ));
+    if (!targets.length) return;
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -36px 0px' });
+
+    targets.forEach((target, index) => {
+      target.classList.add('scroll-reveal');
+      target.style.setProperty('--reveal-delay', `${Math.min(index % 4, 3) * 55}ms`);
+      observer.observe(target);
+    });
+
+    return () => {
+      observer.disconnect();
+      targets.forEach((target) => {
+        target.classList.remove('scroll-reveal', 'is-visible');
+        target.style.removeProperty('--reveal-delay');
+      });
+    };
+  }, [path]);
+
+if (path === '/') return <Home />;
   if (path === '/alojamientos') return <Stays />;
   if (path === '/habitaciones') return <Rooms />;
   if (path === '/villas') return <Villas />;

@@ -114,7 +114,21 @@ function Routes() {
       observer.observe(target);
     });
 
-    return () => {
+        const revealReachedTargets = () => {
+      targets.forEach((target) => {
+        if (target.getBoundingClientRect().top < window.innerHeight + 120) {
+          target.classList.add('is-visible');
+          observer.unobserve(target);
+        }
+      });
+    };
+    window.addEventListener('scroll', revealReachedTargets, { passive: true });
+    window.addEventListener('resize', revealReachedTargets);
+    revealReachedTargets();
+
+return () => {
+      window.removeEventListener('scroll', revealReachedTargets);
+      window.removeEventListener('resize', revealReachedTargets);
       observer.disconnect();
       targets.forEach((target) => {
         target.classList.remove('scroll-reveal', 'is-visible');

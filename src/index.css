@@ -1276,3 +1276,20 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 /* Make the whole localized date control, including its calendar icon, open the native picker. */
 .search-field-input .localized-date-field input[type="date"] { left: -30px; width: calc(100% + 30px); z-index: 2; }
 .localized-date-field input[type="date"] { z-index: 2; }
+
+
+/* Keep the guest picker readable and inside the viewport. */
+.search-bar .guest-field { min-width: 0; }
+.search-bar .guest-panel {
+  left: 0; right: auto;
+  width: min(360px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px); min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+  color: var(--brand-ink);
+}
+.guest-panel span { color: var(--brand-ink) !important; font-size: 14px; letter-spacing: normal; text-transform: none; }
+.guest-panel .guest-row { min-width: 0; flex-wrap: wrap; }
+.guest-panel .guest-row select { width: min(190px, 58vw); max-width: 100%; min-width: 0; }
+.guest-panel .add-child-btn { min-height: 40px; padding: 8px 10px; border-radius: 8px; background: var(--brand-leaf); white-space: nowrap; }
+.guest-panel .guest-done-btn { min-height: 40px; min-width: 84px; white-space: nowrap; }

@@ -8,6 +8,7 @@ const corsHeaders = {
 };
 
 const LOBBY_API_BASE = (Deno.env.get("LOBBY_API_BASE") ?? "https://api.lobbypms.com").replace(/\/$/, "");
+const POWERTRANZ_API_BASE = (Deno.env.get("POWERTRANZ_API_BASE") ?? "https://staging.ptranz.com/api").replace(/\/+$/, "");
 
 type Operation = "search" | "quote" | "create" | "get" | "catalog" | "start-payment";
 
@@ -558,8 +559,9 @@ async function handleCreate(
   };
 
   const paidAmount = roundMoney(Number(paymentAmount));
-  if (!Number.isFinite(paidAmount) || paidAmount <= 0 || paidAmount !== roundMoney(ctx.totalCents)) {
-    throw new Error("El pago aprobado no coincide con el total cotizado; no se enviará la reserva a Lobby.");
+  const expectedPaidAmount = roundMoney(ctx.totalCents);
+  if (!Number.isFinite(paidAmount) || paidAmount <= 0 || paidAmount !== expectedPaidAmount) {
+    throw new Error("El pago aprobado no coincide con el monto autorizado; no se enviará la reserva a Lobby.");
   }
 
   // 2. Atomic idempotency claim
@@ -653,7 +655,22 @@ async function handleCreate(
 
   // 4. Build the Lobby POST /api/v1/bookings payload
   const holderName = `${guest.firstName} ${guest.lastName}`.trim();
-  const ratesPerDay = ctx.nights.map((n) => ({ date: n.date, price: n.amount }));
+  // The website charges the base rate plus 10% through PowerTranz.
+  // Lobby's API does not apply the property's automatic tax to API bookings, so send
+  // only base nightly rates and the same base amount as Lobby payment. Sister Moon
+  // staff applies the 10% hotel tax in Lobby; Lobby calculates that tax automatically.
+  const ratesPerDay = ctx.nights.map((n) => ({
+    date: n.date,
+    price: roundMoney(n.amount),
+  }));
+  const lobbyTariffTotal = roundMoney(ratesPerDay.reduce((sum, rate) => sum + rate.price, 0));
+  const quotedBaseTotal = roundMoney(ctx.nights.reduce((sum, night) => sum + night.amount, 0));
+  const quotedHotelTax = roundMoney(Number(ctx.totalCents) - quotedBaseTotal);
+  if (lobbyTariffTotal !== quotedBaseTotal || roundMoney(lobbyTariffTotal + quotedHotelTax) !== paidAmount) {
+    throw new Error("La tarifa base y el pago aprobado no coinciden con la cotización; no se enviará la reserva a Lobby.");
+  }
+  const lobbyPaymentAmount = lobbyTariffTotal;
+  const guestNotes = guest.notes;
 
   const bookingBody: Record<string, unknown> = {
     category_id: ctx.categoryId,
@@ -663,8 +680,8 @@ async function handleCreate(
     total_children: ctx.childrenAges.length,
     holder_name: holderName,
     rates_per_day: ratesPerDay,
-    payment: paidAmount,
-    note: `Reserva web Sister Moon · Ref: ${idempotencyKey}${guest.notes ? ` · ${guest.notes}` : ""}`,
+    payment: lobbyPaymentAmount,
+    note: `Reserva web Sister Moon · Ref: ${idempotencyKey} · BAC/PowerTranz cobró USD ${paidAmount.toFixed(2)} (tarifa base más impuesto hotelero 10%). Tarifa base y payment enviados a Lobby sin impuesto: USD ${lobbyTariffTotal.toFixed(2)}. Al seleccionar el impuesto hotelero 10% en Lobby, el sistema calcula automáticamente USD ${quotedHotelTax.toFixed(2)}.${guestNotes ? ` · ${guestNotes}` : ""}`,
   };
 
   if (ctx.planId !== null) {
@@ -716,7 +733,27 @@ async function handleCreate(
   if (timedOut) {
     // Mark as unknown — we don't know if Lobby received the request
     await sb.from("booking_attempts")
-      .update({ status: "unknown", error_message: "Timeout or network error", updated_at: new Date().toISOString() })
+      .update({
+        status: "unknown",
+        error_message: "Timeout or network error",
+        lobby_raw_response: {
+          outcome: "timeout",
+          request: {
+            category_id: ctx.categoryId,
+            start_date: ctx.checkIn,
+            end_date: ctx.checkOut,
+            rates_per_day: ratesPerDay,
+            payment_sent_to_lobby: true,
+            powertranz_paid_amount: paidAmount,
+            lobby_payment_amount: lobbyPaymentAmount,
+            lobby_base_rate_total: lobbyTariffTotal,
+            hotel_tax_to_apply_in_lobby: quotedHotelTax,
+            currency: "USD",
+            includes_hotel_tax_in_rate: false,
+          },
+        },
+        updated_at: new Date().toISOString(),
+      })
       .eq("idempotency_key", idempotencyKey);
 
     return {
@@ -799,12 +836,6 @@ async function handleCreate(
 }
 
 
-function isValidStateCode(value: string, countryCode: string): boolean {
-  const state = value.trim().toUpperCase();
-  if (countryCode.trim() === "840") return /^[A-Z]{2}$/.test(state);
-  return /^[A-Z]{2}-[A-Z0-9]{1,3}$/.test(state);
-}
-
 async function handleStartPayment(
   quoteToken: string,
   guest: NonNullable<ProxyRequest["guest"]>,
@@ -821,10 +852,12 @@ async function handleStartPayment(
   const ctx = quoteRow.quote_context as { totalCents: number };
   if (!Number.isFinite(ctx.totalCents) || ctx.totalCents <= 0) throw new Error("El total de la cotización no es válido.");
 
-  const { data: existing } = await sb.from("payment_attempts")
-    .select("payment_id,status").eq("idempotency_key", idempotencyKey).maybeSingle();
-  if (existing) throw new Error("Este intento de pago ya se utilizó. Solicita una nueva cotización.");
+  const attemptIdempotencyKey = idempotencyKey;
+  const chargeAmount = roundMoney(ctx.totalCents);
 
+  const { data: existing } = await sb.from("payment_attempts")
+    .select("payment_id,status").eq("idempotency_key", attemptIdempotencyKey).maybeSingle();
+  if (existing) throw new Error("Este intento de pago ya se utilizó. Solicita una nueva cotización.");
   const powerTranzId = Deno.env.get("POWERTRANZ_ID");
   const powerTranzPassword = Deno.env.get("POWERTRANZ_PASSWORD");
   const pageSetRaw = Deno.env.get("POWERTRANZ_HPP_PAGESET");
@@ -837,9 +870,62 @@ async function handleStartPayment(
   const paymentId = "SM-" + crypto.randomUUID();
   const transactionIdentifier = crypto.randomUUID();
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+
+  const pageSet = pageSetRaw.startsWith("PTZ/") ? pageSetRaw : "PTZ/" + pageSetRaw;
+  const merchantResponseUrl = supabaseUrl.replace(/\/+$/, "") + "/functions/v1/powertranz-callback";
+  // BAC/FAC requests should use plain Latin letters/numbers, spaces, periods or hyphens.
+  const normalizeGatewayName = (value: string, maxLength: number) =>
+    value.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^A-Za-z0-9 .-]/g, " ").replace(/\s+/g, " ").trim().slice(0, maxLength);
+  const firstName = normalizeGatewayName(guest.firstName, 30);
+  const lastName = normalizeGatewayName(guest.lastName, 30);
+  const cardholderName = normalizeGatewayName(`${guest.firstName} ${guest.lastName}`, 45);
+  const billing = guest.billingAddress;
+  const line1 = billing ? normalizeGatewayName(billing.line1, 30) : "";
+  const line2 = billing ? normalizeGatewayName(billing.line2 ?? "", 30) : "";
+  const city = billing ? normalizeGatewayName(billing.city, 25) : "";
+  const countryCode = billing?.countryCode.trim() ?? "";
+  const emailAddress = guest.email.trim();
+  const phoneNumber = guest.phone.replace(/\D/g, "");
+  if (!firstName || !lastName || !cardholderName) {
+    throw new Error("El nombre del titular contiene caracteres que PowerTranz no admite.");
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailAddress) || emailAddress.length > 50) {
+    throw new Error("Usa un correo válido de máximo 50 caracteres para el pago.");
+  }
+  if (!billing || !line1 || line1.length > 30 || line2.length > 30 || !city || city.length > 25 ||
+      !/^\d{3}$/.test(countryCode) || phoneNumber.length < 8 || phoneNumber.length > 15) {
+    throw new Error("Completa una dirección válida y el teléfono con código internacional para la autenticación 3DS.");
+  }
+
+  const payload = {
+    TransactionIdentifier: transactionIdentifier,
+    TotalAmount: chargeAmount,
+    CurrencyCode: "840",
+    ThreeDSecure: true,
+    Source: { CardholderName: cardholderName },
+    OrderIdentifier: paymentId,
+    BillingAddress: {
+      FirstName: firstName,
+      LastName: lastName,
+      Line1: line1,
+      Line2: line2,
+      City: city,
+      CountryCode: countryCode,
+      EmailAddress: emailAddress,
+      PhoneNumber: phoneNumber,
+    },
+    AddressMatch: false,
+    ExtendedData: {
+      ThreeDSecure: { ChallengeWindowSize: 4, ChallengeIndicator: "01" },
+      HostedPage: { PageSet: pageSet, PageName: pageName },
+      MerchantResponseUrl: merchantResponseUrl,
+    },
+  };
+
   const { error: insertError } = await sb.from("payment_attempts").insert({
     payment_id: paymentId, quote_id: quoteRow.id, quote_token: quoteToken,
-    idempotency_key: idempotencyKey, total_amount: roundMoney(ctx.totalCents),
+    idempotency_key: attemptIdempotencyKey, total_amount: chargeAmount,
     currency_code: "840", guest_info: {
       firstName: guest.firstName,
       lastName: guest.lastName,
@@ -851,60 +937,8 @@ async function handleStartPayment(
   });
   if (insertError) throw new Error("Ya existe un intento de pago para esta cotización. Espera la confirmación antes de volver a intentarlo.");
 
-  const pageSet = pageSetRaw.startsWith("PTZ/") ? pageSetRaw : "PTZ/" + pageSetRaw;
-  const merchantResponseUrl = supabaseUrl.replace(/\/+$/, "") + "/functions/v1/powertranz-callback";
-  const normalizeGatewayName = (value: string, maxLength: number) =>
-    value.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^\x20-\x7E]/g, " ").replace(/\s+/g, " ").trim().slice(0, maxLength);
-  const firstName = normalizeGatewayName(guest.firstName, 30);
-  const lastName = normalizeGatewayName(guest.lastName, 30);
-  const cardholderName = normalizeGatewayName(`${guest.firstName} ${guest.lastName}`, 45);
-  const billing = guest.billingAddress;
-  const line1 = billing ? normalizeGatewayName(billing.line1, 30) : "";
-  const line2 = billing ? normalizeGatewayName(billing.line2 ?? "", 30) : "";
-  const city = billing ? normalizeGatewayName(billing.city, 25) : "";
-  const stateCode = billing?.state.trim().toUpperCase() ?? "";
-  const postalCode = billing?.postalCode.toUpperCase().replace(/[^A-Z0-9]/g, "") ?? "";
-  const countryCode = billing?.countryCode.trim() ?? "";
-  const phoneNumber = guest.phone.replace(/\D/g, "");
-  if (!firstName || !lastName || !cardholderName) {
-    throw new Error("El nombre del titular contiene caracteres que PowerTranz no admite.");
-  }
-  if (!billing || !line1 || line1.length > 30 || line2.length > 30 || !city || city.length > 25 ||
-      !isValidStateCode(stateCode, countryCode) || !/^[A-Z0-9]{1,10}$/.test(postalCode) ||
-      !/^\d{3}$/.test(countryCode) || phoneNumber.length < 8 || phoneNumber.length > 15) {
-    throw new Error("Completa una dirección válida y el teléfono con código internacional para la autenticación 3DS.");
-  }
-
-  const payload = {
-    TransactionIdentifier: transactionIdentifier,
-    TotalAmount: roundMoney(ctx.totalCents),
-    CurrencyCode: "840",
-    ThreeDSecure: true,
-    Source: { CardholderName: cardholderName },
-    OrderIdentifier: paymentId,
-    BillingAddress: {
-      FirstName: firstName,
-      LastName: lastName,
-      Line1: line1,
-      Line2: line2,
-      City: city,
-      State: stateCode,
-      PostalCode: postalCode,
-      CountryCode: countryCode,
-      EmailAddress: guest.email.trim().slice(0, 50),
-      PhoneNumber: phoneNumber,
-    },
-    AddressMatch: false,
-    ExtendedData: {
-      ThreeDSecure: { ChallengeWindowSize: 4, ChallengeIndicator: "01" },
-      HostedPage: { PageSet: pageSet, PageName: pageName },
-      MerchantResponseUrl: merchantResponseUrl,
-    },
-  };
-
   try {
-    const response = await fetch("https://staging.ptranz.com/api/spi/sale", {
+    const response = await fetch(`${POWERTRANZ_API_BASE}/spi/sale`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -931,7 +965,7 @@ async function handleStartPayment(
       powertranz_response: { isoResponseCode: result.IsoResponseCode, totalAmount: result.TotalAmount, currencyCode: result.CurrencyCode },
       updated_at: new Date().toISOString(),
     }).eq("payment_id", paymentId);
-    return { paymentId, redirectData: result.RedirectData, totalAmount: roundMoney(ctx.totalCents), currency: "USD" } as unknown as JSON;
+    return { paymentId, redirectData: result.RedirectData, totalAmount: chargeAmount, currency: "USD" } as unknown as JSON;
   } catch (err) {
     if (err instanceof Error && err.message.startsWith("No se pudo abrir")) throw err;
     await sb.from("payment_attempts").update({
@@ -1041,8 +1075,11 @@ Deno.serve(async (req: Request) => {
         return new Response(JSON.stringify({ error: "Completa los datos del titular antes de pagar." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
       const billing = body.guest.billingAddress;
-      if (!billing?.line1?.trim() || !billing.city?.trim() || !isValidStateCode(billing.state?.trim().toUpperCase() ?? "", billing.countryCode) ||
-          !billing.postalCode?.trim() || !/^\d{3}$/.test(billing.countryCode?.trim() ?? "") ||
+      const emailAddress = body.guest.email.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailAddress) || emailAddress.length > 50) {
+        return new Response(JSON.stringify({ error: "Usa un correo válido de máximo 50 caracteres para el pago." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      if (!billing?.line1?.trim() || !billing.city?.trim() || !/^\d{3}$/.test(billing.countryCode?.trim() ?? "") ||
           body.guest.phone.replace(/\D/g, "").length < 8 || body.guest.phone.replace(/\D/g, "").length > 15) {
         return new Response(JSON.stringify({ error: "Completa una dirección de facturación válida y el teléfono con código internacional." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
@@ -1056,23 +1093,24 @@ Deno.serve(async (req: Request) => {
         return new Response(JSON.stringify({ error: "El pago debe aprobarse antes de crear la reserva." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
       const sb = getSupabase();
-      const { data: payment } = await sb.from("payment_attempts").select("payment_id,quote_token,idempotency_key,status,total_amount").eq("payment_id", body.paymentId).maybeSingle();
+      const { data: payment } = await sb.from("payment_attempts").select("payment_id,quote_token,idempotency_key,status,total_amount,guest_info").eq("payment_id", body.paymentId).maybeSingle();
       if (!payment || payment.status !== "payment_approved" || payment.quote_token !== body.quoteToken || payment.idempotency_key !== body.idempotencyKey) {
         return new Response(JSON.stringify({ error: "No se encontró un pago aprobado para esta reserva." }), { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
-      if (!body.guest?.firstName?.trim() || !body.guest?.lastName?.trim()) {
+      const storedGuest = payment.guest_info as NonNullable<ProxyRequest["guest"]> | null;
+      if (!storedGuest?.firstName?.trim() || !storedGuest?.lastName?.trim()) {
         return new Response(JSON.stringify({ error: "Falta el nombre del titular." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
-      if (!body.guest?.email?.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.guest.email)) {
+      if (!storedGuest?.email?.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(storedGuest.email)) {
         return new Response(JSON.stringify({ error: "Falta un correo válido." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
-      if (!body.guest?.phone?.trim()) {
+      if (!storedGuest?.phone?.trim()) {
         return new Response(JSON.stringify({ error: "Falta un teléfono de contacto." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
       if (!body.idempotencyKey) {
         return new Response(JSON.stringify({ error: "Falta la clave de idempotencia." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
-      const result = await handleCreate(body.quoteToken, body.guest, body.idempotencyKey, Number(payment.total_amount));
+      const result = await handleCreate(body.quoteToken, storedGuest, body.idempotencyKey, Number(payment.total_amount));
       const created = result as { status?: string; lobbyBookingIds?: number[] };
       if (created.status === "created") {
         await sb.from("payment_attempts").update({ status: "reserved", lobby_booking_ids: created.lobbyBookingIds ?? [], updated_at: new Date().toISOString() }).eq("payment_id", body.paymentId);

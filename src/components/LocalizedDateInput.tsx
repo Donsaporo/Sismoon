@@ -18,6 +18,7 @@ const isoToDate = (value?: string) => {
 
 export function LocalizedDateInput({ value, min, ariaLabel, onChange }: LocalizedDateInputProps) {
   const [open, setOpen] = useState(false);
+  const [openAbove, setOpenAbove] = useState(false);
   const [month, setMonth] = useState(() => {
     const date = isoToDate(value || min);
     return new Date(date.getFullYear(), date.getMonth(), 1);
@@ -46,6 +47,13 @@ export function LocalizedDateInput({ value, min, ariaLabel, onChange }: Localize
     };
   }, [open]);
 
+  const togglePicker = () => {
+    if (!open) {
+      const bounds = rootRef.current?.getBoundingClientRect();
+      setOpenAbove(!!bounds && window.innerHeight - bounds.bottom < 310);
+    }
+    setOpen(!open);
+  };
   const moveMonth = (offset: number) => setMonth((current) => new Date(current.getFullYear(), current.getMonth() + offset, 1));
   const chooseDay = (day: number) => {
     const selected = new Date(month.getFullYear(), month.getMonth(), day);
@@ -56,11 +64,11 @@ export function LocalizedDateInput({ value, min, ariaLabel, onChange }: Localize
 
   return (
     <span className="localized-date-field" ref={rootRef}>
-      <button type="button" className="localized-date-trigger" aria-label={ariaLabel} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((current) => !current)}>
+      <button type="button" className="localized-date-trigger" aria-label={ariaLabel} aria-haspopup="dialog" aria-expanded={open} onClick={togglePicker}>
         <span className="localized-date-value">{value ? formatDateInput(value) : 'dd/mm/aaaa'}</span>
       </button>
       {open && (
-        <span className="date-picker-popover" role="dialog" aria-label={'Calendario: ' + ariaLabel}>
+        <span className={'date-picker-popover' + (openAbove ? ' is-above' : '')} role="dialog" aria-label={'Calendario: ' + ariaLabel}>
           <span className="date-picker-heading">
             <button type="button" aria-label="Mes anterior" disabled={previousDisabled} onClick={() => moveMonth(-1)}>‹</button>
             <strong aria-live="polite">{monthLabel}</strong>

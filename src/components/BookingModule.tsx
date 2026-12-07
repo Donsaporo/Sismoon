@@ -40,6 +40,7 @@ export function BookingModule({ accommodationId, capacity, maxCapacity }: Bookin
 
   const fetchQuote = useCallback(async () => {
     if (!hasDates || nights <= 0) return;
+    if (state.adults + state.childrenAges.length > occupancyLimit) return;
     setLoading(true);
     setError('');
 
@@ -80,7 +81,7 @@ export function BookingModule({ accommodationId, capacity, maxCapacity }: Bookin
       setQuote(q);
     }
     setLoading(false);
-  }, [hasDates, nights, searchQuery, accommodationId, state.extras, selectedPlanId, setQuote]);
+  }, [hasDates, nights, searchQuery, accommodationId, state.extras, state.adults, state.childrenAges, occupancyLimit, selectedPlanId, setQuote]);
 
   useEffect(() => {
     fetchQuote();

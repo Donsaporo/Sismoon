@@ -3,6 +3,7 @@ import { Breadcrumbs, PageIntro } from '../components/Shared';
 import { BookingModule } from '../components/BookingModule';
 import { useNavigate } from '../router';
 import { CalendarDays } from 'lucide-react';
+import { SmartImage } from '../components/SmartImage';
 
 export default function RoomPageView({ room }: { room: RoomPage }) {
   const navigate = useNavigate();
@@ -26,8 +27,16 @@ export default function RoomPageView({ room }: { room: RoomPage }) {
             <h2>Habitaciones y espacios</h2>
             <p className="small-copy">La galería combina exteriores con interiores representativos de las habitaciones; confirma disponibilidad para esta unidad con el selector de fechas.</p>
             <div className="room-photo-grid">
-              {display.map((photo) => (
-                <button key={photo.id} className="room-photo-item" style={{ backgroundImage: `url(${photo.url})` }} role="img" aria-label={photo.alt} onClick={() => navigate('/galeria')} />
+              {display.map((photo, index) => (
+                <button key={photo.id} className="room-photo-item" aria-label={`Ver galería: ${photo.alt}`} onClick={() => navigate('/galeria')}>
+                  <SmartImage
+                    src={photo.url}
+                    alt={photo.alt}
+                    className="room-photo-image"
+                    loading={index < 2 ? 'eager' : 'lazy'}
+                    sizes="(max-width: 768px) 100vw, (max-width: 1100px) 50vw, 640px"
+                  />
+                </button>
               ))}
             </div>
           </section>

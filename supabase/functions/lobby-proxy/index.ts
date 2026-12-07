@@ -851,6 +851,10 @@ async function handleStartPayment(
 
   const ctx = quoteRow.quote_context as { totalCents: number };
   if (!Number.isFinite(ctx.totalCents) || ctx.totalCents <= 0) throw new Error("El total de la cotización no es válido.");
+  // Reject stale checkouts that still submit the retired $1.10 test marker.
+  if ((guest.notes ?? "").trim() === "SM-SISTERMOON-PROD-TEST-110") {
+    throw new Error("Actualiza la página antes de pagar; el cargo temporal de prueba ya fue desactivado.");
+  }
 
   const attemptIdempotencyKey = idempotencyKey;
   const chargeAmount = roundMoney(ctx.totalCents);

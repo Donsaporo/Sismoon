@@ -21,6 +21,7 @@ export function SmartImage({
   aspectRatio,
   className = '',
   loading = 'lazy',
+  sizes,
   fit = 'cover',
   onClick,
 }: SmartImageProps) {
@@ -61,6 +62,8 @@ export function SmartImage({
         src={src}
         alt={alt}
         loading={loading}
+        decoding="async"
+        sizes={sizes}
         style={imgStyle}
         onLoad={() => setLoaded(true)}
         onError={() => setErrored(true)}

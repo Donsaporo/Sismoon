@@ -28,6 +28,15 @@ export function BookingModule({ accommodationId, capacity, maxCapacity }: Bookin
 
   const hasDates = state.checkIn && state.checkOut;
   const nights = nightsBetween(state.checkIn, state.checkOut);
+  const occupancyLimit = Math.max(1, maxCapacity);
+  const maxChildren = Math.max(0, occupancyLimit - state.adults);
+
+  useEffect(() => {
+    const adults = Math.min(occupancyLimit, Math.max(1, state.adults));
+    const children = state.childrenAges.slice(0, Math.max(0, occupancyLimit - adults));
+    if (adults !== state.adults) setAdults(adults);
+    if (children.length !== state.childrenAges.length) setChildrenAges(children);
+  }, [occupancyLimit, state.adults, state.childrenAges, setAdults, setChildrenAges]);
 
   const fetchQuote = useCallback(async () => {
     if (!hasDates || nights <= 0) return;
@@ -99,7 +108,7 @@ export function BookingModule({ accommodationId, capacity, maxCapacity }: Bookin
   return (
     <div className="booking-module">
       <h3>Reservar esta estancia</h3>
-      <p className="booking-module-capacity">Ideal {capacity} · hasta {maxCapacity} personas</p>
+      <p className="booking-module-capacity">Ideal {capacity} · hasta {occupancyLimit} huéspedes en total</p>
 
       <div className="booking-module-dates">
         <label>Entrada
@@ -112,12 +121,18 @@ export function BookingModule({ accommodationId, capacity, maxCapacity }: Bookin
 
       <div className="booking-module-guests">
         <label>Adultos
-          <input type="number" min="1" max="12" value={state.adults} onChange={(e) => setAdults(Math.max(1, Number(e.target.value)))} />
+          <input type="number" min="1" max={occupancyLimit} value={state.adults} onChange={(e) => {
+            const adults = Math.min(occupancyLimit, Math.max(1, Number(e.target.value) || 1));
+            setAdults(adults);
+            const children = state.childrenAges.slice(0, Math.max(0, occupancyLimit - adults));
+            if (children.length !== state.childrenAges.length) setChildrenAges(children);
+          }} />
         </label>
         <label>Menores
-          <input type="number" min="0" max="6" value={state.childrenAges.length} onChange={(e) => {
-            const count = Math.max(0, Number(e.target.value));
-            const ages = Array(count).fill(-1);
+          <input type="number" min="0" max={maxChildren} value={state.childrenAges.length} onChange={(e) => {
+            const count = Math.min(maxChildren, Math.max(0, Math.floor(Number(e.target.value) || 0)));
+            const ages = state.childrenAges.slice(0, count);
+            while (ages.length < count) ages.push(-1);
             setChildrenAges(ages);
           }} />
         </label>

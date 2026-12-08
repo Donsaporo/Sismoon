@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Pago de validación | Sister Moon</title>
+  <style>
+    :root{color-scheme:light;--green:#173f32;--cream:#f7f4eb;--line:#d9dfd2}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--cream);color:var(--green);font:16px system-ui,-apple-system,"Segoe UI",sans-serif}
+    main{max-width:620px;margin:48px auto;padding:0 18px}
+    .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:30px;box-shadow:0 14px 38px #173f3212}
+    h1{font:600 30px Georgia,serif;margin:0 0 8px}
+    p{line-height:1.55;color:#4e6057}
+    .amount{display:flex;justify-content:space-between;align-items:center;padding:18px 0;border-block:1px solid var(--line);font-size:18px;margin:22px 0}
+    .amount strong{font:600 26px Georgia,serif}
+    .notice{background:#edf1e6;border-left:4px solid #58a76b;padding:12px 14px;border-radius:8px;font-size:14px;margin-bottom:22px}
+    form{display:grid;gap:14px}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    label{display:grid;gap:6px;font-size:14px;font-weight:600}
+    input,select{width:100%;height:46px;border:1px solid #cfd8cc;border-radius:8px;background:#fff;padding:0 12px;font:inherit;color:#183b30}
+    button{height:50px;border:0;border-radius:9px;background:var(--green);color:#fff;font:600 16px system-ui,sans-serif;cursor:pointer;margin-top:6px}
+    button:disabled{opacity:.65;cursor:wait}
+    .small{font-size:13px;color:#66736c}
+    .error{color:#b42318}
+    .success{color:#176b37;font-weight:700}
+    .hidden{display:none}
+    iframe{width:100%;min-height:370px;border:0;border-radius:10px;background:#fff;margin-top:18px}
+    @media(max-width:540px){main{margin:18px auto}.card{padding:22px}.row{grid-template-columns:1fr}h1{font-size:26px}}
+  </style>
+</head>
+<body>
+  <main>
+    <section class="card" aria-labelledby="title">
+      <h1 id="title">Pago seguro</h1>
+      <p>Este pago valida la aceptación de tarjetas American Express de Sister Moon. No crea una reserva ni bloquea fechas.</p>
+      <div class="amount"><span>Total del cargo</span><strong>USD 1.10</strong></div>
+      <div class="notice">El pago se procesa en BAC/PowerTranz. Los datos de la tarjeta se ingresan en el formulario seguro del banco. Esta página no guarda los datos de tarjeta.</div>
+      <form id="form">
+        <div class="row">
+          <label>Nombre del titular<input name="firstName" autocomplete="given-name" maxlength="30" required></label>
+          <label>Apellido del titular<input name="lastName" autocomplete="family-name" maxlength="30" required></label>
+        </div>
+        <label>Correo electrónico<input name="email" type="email" autocomplete="email" maxlength="50" required></label>
+        <label>Teléfono con código de país<input name="phone" type="tel" autocomplete="tel" placeholder="+507 6000-0000" required></label>
+        <label>Dirección de facturación<input name="line1" autocomplete="address-line1" maxlength="30" required></label>
+        <div class="row">
+          <label>Ciudad<input name="city" autocomplete="address-level2" maxlength="25" required></label>
+          <label>País de facturación
+            <select name="countryCode" required>
+              <option value="591">Panamá</option><option value="840">Estados Unidos</option><option value="724">España</option><option value="124">Canadá</option><option value="484">México</option><option value="170">Colombia</option><option value="188">Costa Rica</option><option value="032">Argentina</option><option value="076">Brasil</option><option value="152">Chile</option><option value="604">Perú</option><option value="214">República Dominicana</option><option value="826">Reino Unido</option>
+            </select>
+          </label>
+        </div>
+        <button id="submit" type="submit">Continuar al pago seguro</button>
+        <p id="message" class="small" role="status" aria-live="polite"></p>
+      </form>
+      <div id="payment" class="hidden"></div>
+      <p class="small">Cargo fijo de USD 1.10. No se registra ninguna reserva en Lobby.</p>
+    </section>
+  </main>
+  <script>
+    const endpoint = "https://voijtqwtjnjqhjhwosve.supabase.co/functions/v1/amex-charge-only";
+    const key = new URLSearchParams(location.search).get("key") || "";
+    const form = document.getElementById("form");
+    const button = document.getElementById("submit");
+    const message = document.getElementById("message");
+    const payment = document.getElementById("payment");
+    let pollTimer = null;
+
+    if (!key) {
+      form.classList.add("hidden");
+      message.className = "error";
+      message.textContent = "Este enlace no es válido.";
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (pollTimer) clearInterval(pollTimer);
+      button.disabled = true;
+      message.className = "small";
+      message.textContent = "Conectando con BAC/PowerTranz…";
+      payment.replaceChildren();
+      payment.classList.add("hidden");
+      const values = new FormData(form);
+      const guest = {
+        firstName: values.get("firstName"),
+        lastName: values.get("lastName"),
+        email: values.get("email"),
+        phone: values.get("phone"),
+        billingAddress: {
+          line1: values.get("line1"),
+          city: values.get("city"),
+          countryCode: values.get("countryCode"),
+        },
+      };
+
+      try {
+        const startUrl = new URL(endpoint);
+        startUrl.searchParams.set("key", key);
+        const response = await fetch(startUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ guest }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "No se pudo iniciar el pago.");
+
+        form.classList.add("hidden");
+        message.textContent = "Completa el pago en el formulario seguro del banco…";
+        payment.classList.remove("hidden");
+        const frame = document.createElement("iframe");
+        frame.title = "Formulario seguro BAC PowerTranz";
+        frame.setAttribute("sandbox", "allow-forms allow-scripts allow-same-origin allow-top-navigation-by-user-activation");
+        frame.srcdoc = result.redirectData;
+        payment.appendChild(frame);
+
+        let checks = 0;
+        pollTimer = setInterval(async () => {
+          checks += 1;
+          try {
+            const statusUrl = new URL(endpoint);
+            statusUrl.searchParams.set("key", key);
+            statusUrl.searchParams.set("paymentId", result.paymentId);
+            const statusResponse = await fetch(statusUrl, { cache: "no-store" });
+            const status = await statusResponse.json();
+            if (status.status === "payment_approved") {
+              clearInterval(pollTimer);
+              message.className = "success";
+              message.textContent = "Pago aprobado. No se creó ninguna reserva.";
+              frame.remove();
+            } else if (["declined", "failed", "refunded"].includes(status.status)) {
+              clearInterval(pollTimer);
+              message.className = "error";
+              message.textContent = "El pago no se completó. Puedes volver a intentarlo.";
+              frame.remove();
+              form.classList.remove("hidden");
+              button.disabled = false;
+            } else if (checks > 240) {
+              clearInterval(pollTimer);
+              message.className = "small";
+              message.textContent = "El resultado aún no se confirma. No vuelvas a pagar; contacta a Sister Moon para verificarlo.";
+            }
+          } catch {
+            // Retry status polling without restarting the payment.
+          }
+        }, 2000);
+      } catch (error) {
+        message.className = "error";
+        message.textContent = error instanceof Error ? error.message : "No se pudo iniciar el pago.";
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
+

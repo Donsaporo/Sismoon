@@ -1359,3 +1359,13 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 }
 /* Evita que el calendario quede debajo del texto siguiente cuando la animacion crea una capa de apilamiento. */
 .hero:has(.date-picker-popover) { z-index: 30; }
+
+
+/* Retoque selectivo de interiores: corrección reversible sin alterar originales. */
+.smart-image img[src*="habitaciones-bano-09544"] {
+  filter: brightness(1.12) contrast(1.03) saturate(0.86);
+}
+
+.smart-image img[src*="habitaciones-dormitorio-09539"] {
+  filter: brightness(1.02) saturate(0.84);
+}

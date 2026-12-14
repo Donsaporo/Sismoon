@@ -1369,3 +1369,13 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .smart-image img[src*="habitaciones-dormitorio-09539"] {
   filter: brightness(1.02) saturate(0.84);
 }
+
+
+/* Retoques suaves, específicos y reversibles para interiores de villas. */
+.gallery-item img[src*="dsc05810.webp"], .lightbox-image[src*="dsc05810.webp"] { filter: brightness(1.045) contrast(1.04) saturate(1.02); }
+.gallery-item img[src*="dsc05825.webp"], .lightbox-image[src*="dsc05825.webp"] { filter: brightness(1.06) contrast(1.05) saturate(0.98); }
+.gallery-item img[src*="villa-2-camas-05827"], .lightbox-image[src*="villa-2-camas-05827"] { filter: brightness(1.045) contrast(1.04) saturate(0.94); }
+.gallery-item img[src*="villa-3-sala-05796"], .lightbox-image[src*="villa-3-sala-05796"] { filter: brightness(1.02) contrast(1.05) saturate(1.03); }
+.gallery-item img[src*="villa-3-comedor-05797"], .lightbox-image[src*="villa-3-comedor-05797"] { filter: brightness(1.02) contrast(1.04) saturate(1.02); }
+.gallery-item img[src*="villa-5-sala-05771"], .lightbox-image[src*="villa-5-sala-05771"] { filter: brightness(1.045) contrast(1.04) saturate(1.02); }
+.gallery-item img[src*="villa-5-bbq-05781"], .lightbox-image[src*="villa-5-bbq-05781"] { filter: brightness(1.055) contrast(1.03) saturate(1.05); }

@@ -164,7 +164,7 @@ export const photos: Photo[] = rawPhotos.map(([id, asset, width, height, alt, gr
   } else if (asset.startsWith('new:')) {
     url = ikNew(asset.slice(4), width);
   } else {
-    url = `${ENDPOINT}/sistermoon/${asset}`;
+    url = `${ENDPOINT}/sistermoon/${asset}?tr=f-webp,e-contrast,e-saturation-18,e-sharpen-5`;
   }
   return { id, url, width, height, alt, group };
 });

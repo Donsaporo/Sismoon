@@ -1357,3 +1357,5 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 @media (prefers-reduced-motion: reduce) {
   .scroll-reveal, .scroll-reveal.is-visible { opacity: 1; transform: none; transition: none; will-change: auto; }
 }
+/* Evita que el calendario quede debajo del texto siguiente cuando la animacion crea una capa de apilamiento. */
+.hero:has(.date-picker-popover) { z-index: 30; }

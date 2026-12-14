@@ -46,7 +46,7 @@ export const ENDPOINT = 'https://ik.imagekit.io/3hhgoodtd';
 export const NEW_ENDPOINT = 'https://ik.imagekit.io/dq7d7xx3z/sistermoon';
 
 function ikNew(key: string, width?: number): string {
-  const params = width ? `tr=w-${width},f-webp` : 'tr=f-webp';
+  const params = width ? `tr=w-${width},f-webp,e-contrast,e-saturation-18,e-sharpen-5` : 'tr=f-webp,e-contrast,e-saturation-18,e-sharpen-5';
   return `${NEW_ENDPOINT}/${key}.webp?${params}`;
 }
 

@@ -23,10 +23,10 @@ import Checkout from './pages/Checkout';
 const BASE = 'Sister Moon';
 
 const routeMeta: Record<string, { title: string; description: string }> = {
-  '/': { title: `Sister Moon | Hotel, villas y glamping en Isla Grande`, description: 'Habitaciones, villas, glamping, tours y restaurantes en Isla Grande, Colón, Panamá. Un rato de mar, naturaleza y vida de isla.' },
+  '/': { title: `Sister Moon Eco Lodge | Isla Grande, Colón`, description: 'Descubre la esencia del Caribe. Hotel eco lodge, villas, glamping, gastronomía y experiencias en Isla Grande, Colón, Panamá.' },
   '/alojamientos': { title: `Alojamientos | ${BASE}`, description: 'Habitaciones, cinco villas y glamping en Isla Grande. Encuentra tu manera de quedarte y consulta tarifas y condiciones.' },
-  '/habitaciones': { title: `Habitaciones en Isla Grande | ${BASE}`, description: 'Planes por pareja y noche con y sin desayuno americano, y adicionales del hotel. Trae un libro: lo demás puede esperar.' },
-  '/villas': { title: `Villas en Isla Grande | ${BASE}`, description: 'Cinco villas con capacidades, servicios y paquetes de 1, 2 y 3 noches en Isla Grande. Cada villa tiene su manera.' },
+  '/habitaciones': { title: `Tu refugio en Isla Grande | ${BASE}`, description: 'Explora nuestros espacios, elige tu ambiente y prepárate para conectar a tu propio ritmo.' },
+  '/villas': { title: `Villas en Isla Grande | ${BASE}`, description: 'Cinco villas rodeadas de naturaleza, pensadas para celebrar en grande o desconectar de la ciudad.' },
   '/glamping': { title: `Glamping en Isla Grande | ${BASE}`, description: 'Una estancia al aire libre con BBQ, piscina, baño privado y área de fogata. Más afuera, más cerca de la naturaleza.' },
   '/experiencias': { title: `Tours y restaurantes | ${BASE}`, description: 'Tours por las islas, restaurante y bar frente al mar, y el tiempo lento de Isla Grande. La isla pone el ritmo.' },
   '/isla-grande': { title: `Isla Grande y cómo llegar | ${BASE}`, description: 'Así organizas tu llegada a Isla Grande, Colón, Panamá: muelle, cruce en lancha y encuentro en Sister Moon.' },

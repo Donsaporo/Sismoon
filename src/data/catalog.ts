@@ -237,9 +237,9 @@ export const galleryGroups: { label: string; group: PhotoGroup | 'Todas'; count:
 ];
 
 export const brand = {
-  full: '/images/sister-moon-logo-black.png',
+  full: '/images/sister-moon-logo-black.svg',
   symbol: `${ENDPOINT}/sistermoon/sismoon-logo-sin-texto-png.webp`,
-  wordmark: '/images/sister-moon-logo-white.png',
+  wordmark: '/images/sister-moon-logo-white.svg',
   temporal: `${ENDPOINT}/sistermoon/logo-sister-moon-temporal.webp`,
 };
 

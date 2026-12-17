@@ -10,12 +10,12 @@ export default function Rooms() {
   return (
     <div className="page">
       <Breadcrumbs items={[{ label: 'Inicio', to: '/' }, { label: 'Habitaciones' }]} />
-      <PageIntro overline="HABITACIONES" title={<>Habitaciones en Isla Grande</>} copy="Trae un libro. Lo demás puede esperar. Conoce las opciones del hotel y escoge tu plan. Si vienes con niños o necesitas espacio para alguien más, cuéntanos para revisar la opción que les quede mejor." />
+      <PageIntro overline="HABITACIONES" title={<>Tu refugio en Isla Grande.</>} copy="Trae un libro. Lo demás puede esperar. Explora nuestros espacios, elige tu ambiente y prepárate para conectar a tu propio ritmo." />
 
       <section className="gallery-section">
         <div className="section-head">
-          <h2>Fotos de las habitaciones</h2>
-          <p className="small-copy">Conoce exteriores e interiores representativos. Abre una ficha para revisar fotos, disponibilidad y tarifa para tus fechas.</p>
+          <h2>Nuestras habitaciones</h2>
+          <p className="small-copy">Descubre nuestros alojamientos, elige uno para ver fotos y tarifas.</p>
         </div>
         <div className="photo-strip">
           {gallery.map((photo) => (

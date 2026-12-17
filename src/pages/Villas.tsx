@@ -9,7 +9,7 @@ export default function Villas() {
   return (
     <div className="page">
       <Breadcrumbs items={[{ label: 'Inicio', to: '/' }, { label: 'Villas' }]} />
-      <PageIntro overline="VILLAS" title={<>Cada villa tiene su manera.</>} copy="Hay planes de dos y planes de venir con todos. Conoce las cinco villas, compara sus espacios y escoge la que mejor les quede. Consulta la disponibilidad y el total de tu estancia para tus fechas." />
+      <PageIntro overline="VILLAS" title={<>Cada villa tiene su manera.</>} copy="Nuestra arquitectura se fusiona con el entorno. Espacios versátiles creados para celebrar en grande o desconectar de la ciudad. Conoce nuestras cinco villas y elige tu escenario ideal." />
 
       <div className="catalog-grid">
         {villaList.map((villa) => (

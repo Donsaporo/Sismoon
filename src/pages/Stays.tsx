@@ -38,7 +38,7 @@ export default function Stays() {
   return (
     <div className="page">
       <Breadcrumbs items={[{ label: 'Inicio', to: '/' }, { label: 'Alojamientos' }]} />
-      <PageIntro overline="ALOJAMIENTOS" title={<>¿Cómo te quieres quedar?</>} copy="Habitaciones, cinco villas y glamping. Conoce los espacios y encuentra la opción para tu visita." />
+      <PageIntro overline="ALOJAMIENTOS" title={<>Desconéctate de la rutina y conecta con la naturaleza.</>} copy="Descubre nuestras habitaciones, villas y glamping. Disfruta de la danza de las olas, despierta con los amaneceres y contempla el cielo estrellado. Espacios para descansar, compartir y conectar con la naturaleza." />
 
       <section className="filters">
         <div className="filter-row">

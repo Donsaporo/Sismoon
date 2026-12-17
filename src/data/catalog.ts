@@ -237,9 +237,9 @@ export const galleryGroups: { label: string; group: PhotoGroup | 'Todas'; count:
 ];
 
 export const brand = {
-  full: `${ENDPOINT}/sistermoon/sismoon-full-logo-png.webp`,
+  full: '/images/sister-moon-logo-black.png',
   symbol: `${ENDPOINT}/sistermoon/sismoon-logo-sin-texto-png.webp`,
-  wordmark: `${ENDPOINT}/sistermoon/sismoon-logo-solo-texto.webp`,
+  wordmark: '/images/sister-moon-logo-white.png',
   temporal: `${ENDPOINT}/sistermoon/logo-sister-moon-temporal.webp`,
 };
 
@@ -267,7 +267,7 @@ export const villaList: Villa[] = [
   {
     slug: 'villa-1',
     name: 'Villa 1',
-    intro: 'Para una escapada de dos frente al mar. Conoce sus espacios y consulta las condiciones si vienen más personas.',
+    intro: 'Tu refugio íntimo frente al mar, diseñado para una desconexión perfecta en pareja, con la versatilidad de adaptar el espacio si deciden compartirlo.',
     cover: photosById['sm-040'].url,
     ideal: 2,
     maxConditioned: 4,
@@ -282,7 +282,7 @@ export const villaList: Villa[] = [
   {
     slug: 'villa-2',
     name: 'Villa 2',
-    intro: 'Espacio para compartir con los tuyos, con piscina privada y terraza BBQ frente al mar.',
+    intro: 'Espacio exclusivo para compartir con los tuyos. Disfruta de la privacidad de tu piscina propia y de atardeceres inolvidables en la terraza BBQ frente al mar.',
     cover: photosById['sm-055'].url,
     ideal: 6,
     maxConditioned: 8,
@@ -297,7 +297,7 @@ export const villaList: Villa[] = [
   {
     slug: 'villa-3',
     name: 'Villa 3',
-    intro: 'En la colina, con cocina equipada, BBQ y piscina privada. Mira sus espacios y organiza unos días de isla con los tuyos.',
+    intro: 'Equipada con cocina, piscina privada y terraza BBQ. Ideal para celebrar y vivir días inolvidables, conectando con una vista espectacular que parece un teatro en las nubes.',
     cover: photosById['sm-061'].url,
     ideal: 6,
     maxConditioned: 10,
@@ -312,7 +312,7 @@ export const villaList: Villa[] = [
   {
     slug: 'villa-4',
     name: 'Villa 4',
-    intro: 'Una opción para compartir unos días de isla, con piscina privada y terraza BBQ. Consulta la distribución y la capacidad para tu grupo.',
+    intro: 'Tu santuario con piscina infinita, diseñado para compartir momentos memorables, terraza BBQ, deck abierto y una vista que se funde con el mar.',
     cover: photosById['sm-092'].url,
     photoAlt: 'Vista aérea de Villa 4, su jardín y piscina privada',
     fichaPhotoIds: ['sm-091', 'sm-092', 'sm-093'],
@@ -329,7 +329,7 @@ export const villaList: Villa[] = [
   {
     slug: 'villa-5',
     name: 'Villa 5',
-    intro: 'Dos habitaciones con baños independientes, deck, mirador, balcón y vista al mar. Un espacio para reunirse y también tener su rato aparte.',
+    intro: 'Tu casa frente al mar: dos habitaciones con baños independientes, deck, mirador, piscina, balcón y BBQ. Un espacio perfecto para reunir al grupo y disfrutar de la brisa.',
     cover: photosById['sm-071'].url,
     ideal: 6,
     maxConditioned: 8,
@@ -407,29 +407,33 @@ export const hotelInfo = {
 export const faqs = [
   {
     q: '¿Cómo elijo entre habitación, villa y glamping?',
-    a: 'Depende de cuántos vienen y de cómo quieren pasar la estancia. Las habitaciones tienen planes del hotel; cada villa tiene su capacidad, espacios y tarifa; el glamping es la opción al aire libre. Si no tienes claro cuál elegir, cuéntanos tu plan.',
+    a: 'Depende de tu plan: las habitaciones son ideales para la comodidad clásica de hotel, las villas te dan privacidad para grupos y el glamping es perfecto al aire libre. Si tienes dudas, cuéntanos cuántos viajan y te ayudamos a elegir. ¡Contáctanos!',
   },
   {
-    q: '¿Cómo funcionan los precios de las villas?',
-    a: 'Cada villa se cotiza según el número de noches y el tamaño del grupo. Usa el buscador de disponibilidad para ver el total de tu estancia. Escríbenos para confirmar tus fechas y las condiciones aplicables.',
+    q: '¿Cómo se calculan las tarifas de las villas?',
+    a: 'Se ajustan según la cantidad de noches y el tamaño de tu grupo. Revisa el total en el buscador de disponibilidad y escríbenos para confirmar tus fechas.',
   },
   {
-    q: '¿Puedo llevar cooler?',
-    a: 'En villas está permitido sin costo adicional. En las habitaciones del hotel se aplican cargos según el tamaño del cooler. Al consultar, indica dónde quieres quedarte para confirmar lo que corresponde.',
+    q: '¿Puedo llevar mi propio cooler?',
+    a: '¡Claro! En las villas no tiene costo adicional. En las habitaciones del hotel aplica un cargo de descorche según el tamaño; recuerda reportarlo al llegar para evitar cargos adicionales o multas, ¡así empezamos tu estadía con cuentas claras y sin sorpresas!',
   },
   {
     q: '¿El acceso al restaurante incluye la comida?',
-    a: 'No. El acceso al restaurante y al bar no incluye los consumos.',
+    a: 'El acceso te permite disfrutar del restaurante y bar con libertad, y pagas directamente lo que consumas del menú.',
+  },
+  {
+    q: '¿Dónde puedo estacionar mi auto y cuánto cuesta?',
+    a: 'En Waze o Google Maps coloca «Estación de Policía de La Guaira». Al pasarla, gira a la izquierda para llegar al estacionamiento frente a la estación; es una zona segura y cuesta $5 por día.',
   },
   {
     q: '¿Cómo llego a Sister Moon?',
-    a: 'La visita a Isla Grande incluye un cruce en lancha. Escríbenos antes de salir para confirmar el muelle, el traslado y las indicaciones para llegar a tu alojamiento.',
+    a: 'Desde el estacionamiento, camina al Puerto de La Guaira para tomar la lancha. Te recomendamos contactar a nuestro capitán de confianza, Jesús (Lancha La Perrys), al WhatsApp 65201517 cuando vayas por Portobelo, para que esté atento a tu llegada.',
   },
   {
-    q: '¿Qué ambiente tiene Sister Moon?',
-    a: 'La propuesta es venir a descansar, disfrutar la naturaleza y compartir con tranquilidad. Si buscas organizar un evento, coméntalo antes con el equipo para revisar si encaja con el lugar.',
+    q: '¿Qué ambiente se vive en Sister Moon?',
+    a: 'Relajado, natural y con muy buena vibra, ideal tanto para venir a descansar como para compartir grandes momentos en grupo. Si tienes en mente alguna celebración o evento, escríbenos y armamos el plan.',
   },
-];
+];;
 
 export const homeGalleryIds = ['sm-011', 'sm-003', 'sm-071', 'sm-040', 'sm-022'];
 

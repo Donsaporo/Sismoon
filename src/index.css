@@ -100,7 +100,7 @@ i { font-style: italic; font-weight: 500; }
 }
 
 .logo-link { display: inline-flex; }
-.logo-img { height: 44px; width: auto; object-fit: contain; }
+.logo-img { height: 80px; width: auto; object-fit: contain; }
 
 .main-nav { display: flex; align-items: center; gap: 4px; }
 
@@ -178,7 +178,7 @@ i { font-style: italic; font-weight: 500; }
   gap: 40px;
 }
 
-.footer-brand img { height: 42px; width: auto; object-fit: contain; margin-bottom: 16px; }
+.footer-brand img { height: 84px; width: auto; object-fit: contain; margin-bottom: 18px; }
 .footer-brand p { margin: 4px 0; font-size: 14px; color: #D8DDCF; }
 .footer-hours { font-size: 12px; }
 
@@ -926,7 +926,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 
 @media (max-width: 480px) {
   .catalog-grid, .gallery-grid { grid-template-columns: 1fr; }
-  .logo-img { height: 36px; }
+  .logo-img { height: 64px; }
   .search-field { min-width: 100%; }
   .hero-content { padding-top: 90px; }
   .hero-overline { font-size: 12px; }
